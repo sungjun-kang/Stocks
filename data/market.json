@@ -1,0 +1,113 @@
+{
+  "updated": "2026-12-03T05:30+00:00",
+  "tickers": {
+    "AVGO": {
+      "price": 340.36,
+      "growth_5y": 0.12633302989831052,
+      "freq": 5,
+      "pay_months": [
+        3,
+        6,
+        9,
+        12
+      ],
+      "dps_forward": 3.25,
+      "dps_ttm": 3.19,
+      "last_ex": "2026-09-21",
+      "last_amount": 0.65,
+      "next_ex": "2026-09-21",
+      "next_pay": "2026-09-30",
+      "name": "Broadcom Inc."
+    },
+    "GOOGL": {
+      "price": 291.63,
+      "growth_5y": null,
+      "freq": 5,
+      "pay_months": [
+        3,
+        6,
+        9,
+        12
+      ],
+      "dps_forward": 1.1,
+      "dps_ttm": 1.07,
+      "last_ex": "2026-09-04",
+      "last_amount": 0.22,
+      "next_ex": "2026-12-07",
+      "next_pay": "2026-12-14",
+      "name": "Alphabet Inc."
+    },
+    "MO": {
+      "price": 77.34,
+      "growth_5y": 0.04117296495987799,
+      "freq": 4,
+      "pay_months": [
+        3,
+        6,
+        9,
+        12
+      ],
+      "dps_forward": 4.44,
+      "dps_ttm": 4.29,
+      "last_ex": "2026-09-15",
+      "last_amount": 1.11,
+      "next_ex": "2026-09-15",
+      "next_pay": "2026-10-09",
+      "name": "Altria Group, Inc."
+    },
+    "MSFT": {
+      "price": 476.54,
+      "growth_5y": 0.10221553083716572,
+      "freq": 5,
+      "pay_months": [
+        2,
+        5,
+        8,
+        11
+      ],
+      "dps_forward": 4.9,
+      "dps_ttm": 4.62,
+      "last_ex": "2026-11-19",
+      "last_amount": 0.98,
+      "next_ex": "2026-11-19",
+      "next_pay": "2026-12-10",
+      "name": "Microsoft Corporation"
+    },
+    "SCHD": {
+      "price": 35.6,
+      "growth_5y": 0.09133283157383043,
+      "freq": 5,
+      "pay_months": [
+        3,
+        6,
+        9,
+        12
+      ],
+      "dps_forward": 1.335,
+      "dps_ttm": 1.315,
+      "last_ex": "2026-09-23",
+      "last_amount": 0.267,
+      "next_ex": null,
+      "next_pay": null,
+      "name": "Schwab US Dividend Equity ETF"
+    },
+    "VZ": {
+      "price": 47.82,
+      "growth_5y": 0.01952198974825703,
+      "freq": 5,
+      "pay_months": [
+        1,
+        4,
+        7,
+        10
+      ],
+      "dps_forward": 3.54,
+      "dps_ttm": 3.504,
+      "last_ex": "2026-10-09",
+      "last_amount": 0.708,
+      "next_ex": "2026-10-09",
+      "next_pay": "2026-11-02",
+      "name": "Verizon Communications Inc."
+    }
+  }
+}
