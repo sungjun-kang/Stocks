@@ -4,9 +4,10 @@ tax_rate: 0.15        # 미국 배당 원천징수율
 
 holdings:
   # ticker: 종목, shares: 보유 수량, reinvest: 이 종목 배당으로 살 종목
-  - { ticker: MO,    shares: 320, reinvest: MO }
-  - { ticker: VZ,    shares: 368, reinvest: VZ }
-  - { ticker: AVGO,  shares: 230, reinvest: SCHD }
-  - { ticker: SCHD,  shares: 46,  reinvest: SCHD }
-  - { ticker: MSFT,  shares: 3,   reinvest: MSFT }
-  - { ticker: GOOGL, shares: 3,   reinvest: GOOGL }
+  # pay_months: 실제 입금월 (증권사 '내 배당' 기준, 생략하면 자동 추정)
+  - { ticker: MO,    shares: 320, reinvest: MO, pay_months: [1, 4, 7, 10] }
+  - { ticker: VZ,    shares: 368, reinvest: VZ, pay_months: [2, 5, 8, 11] }
+  - { ticker: AVGO,  shares: 230, reinvest: SCHD, pay_months: [3, 6, 9, 12] }
+  - { ticker: SCHD,  shares: 46,  reinvest: SCHD, pay_months: [3, 6, 9, 12] }
+  - { ticker: MSFT,  shares: 3,   reinvest: MSFT, pay_months: [3, 6, 9, 12] }
+  - { ticker: GOOGL, shares: 3,   reinvest: GOOGL, pay_months: [3, 6, 9, 12] }

@@ -62,17 +62,7 @@ def fetch(sym):
     out = {"price": round(price, 4), "growth_5y": None, "freq": 0, "pay_months": [],
            "dps_forward": 0.0, "dps_ttm": 0.0, "last_ex": None, "last_amount": None,
            "next_ex": None, "next_pay": None}
-    if not divs.empty:
-        cutoff = divs.index[-1] - dt.timedelta(days=365)
-        ttm = divs[divs.index > cutoff]
-        out["freq"] = int(len(ttm))
-        out["pay_months"] = sorted({int(d.month) for d in ttm.index})
-        out["dps_ttm"] = round(float(ttm.sum()), 4)
-        out["last_amount"] = round(float(divs.iloc[-1]), 4)
-        out["last_ex"] = divs.index[-1].date().isoformat()
-        # 최근 배당 × 연 지급횟수 = 선행 연배당 (최근 인상분 반영)
-        out["dps_forward"] = round(out["last_amount"] * out["freq"], 4)
-        out["growth_5y"] = growth_5y(divs)
+    ex, pay = None, None
     try:
         cal = t.calendar or {}
         if isinstance(cal, dict):
@@ -81,6 +71,27 @@ def fetch(sym):
             out["next_pay"] = pay.isoformat() if pay else None
     except Exception as e:  # ETF 등은 calendar 가 없을 수 있음
         print(f"[{sym}] calendar 없음: {e}")
+    if not divs.empty:
+        # 연 지급횟수: 최근 배당 간격의 중앙값으로 판단 (365일 창은 날짜가 밀리면 5회로 잘못 셈)
+        recent = divs.iloc[-9:]
+        gaps = sorted((b - a).days for a, b in zip(recent.index[:-1], recent.index[1:]))
+        if gaps:
+            raw = 365 / gaps[len(gaps) // 2]
+            freq = min((1, 2, 4, 12), key=lambda f: abs(f - raw))
+        else:
+            freq = 1
+        last_n = divs.iloc[-freq:]
+        out["freq"] = freq
+        out["ex_months"] = sorted({int(d.month) for d in last_n.index})
+        # 지급월 = 배당락월 + (지급일과 배당락일의 월 차이). 예: VZ 배당락 1월 → 지급 2월
+        offset = (pay.month - ex.month) % 12 if (ex and pay) else 0
+        out["pay_months"] = sorted({(m - 1 + offset) % 12 + 1 for m in out["ex_months"]})
+        out["dps_ttm"] = round(float(last_n.sum()), 4)
+        out["last_amount"] = round(float(divs.iloc[-1]), 4)
+        out["last_ex"] = divs.index[-1].date().isoformat()
+        # 최근 배당 × 연 지급횟수 = 선행 연배당 (최근 인상분 반영)
+        out["dps_forward"] = round(out["last_amount"] * freq, 4)
+        out["growth_5y"] = growth_5y(divs)
     try:
         out["name"] = t.info.get("shortName") or sym
     except Exception:

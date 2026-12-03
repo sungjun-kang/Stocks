@@ -57,6 +57,8 @@ async function init() {
 
 const allTickers = () => [...new Set(S.cfg.holdings.flatMap((h) => [h.ticker, h.reinvest || h.ticker]))];
 const mk = (t) => S.market.tickers[t] || {};
+// 지급월: holdings.yml 의 pay_months 우선, 없으면 자동 추정값
+const payMonths = (t) => S.cfg.holdings.find((h) => h.ticker === t)?.pay_months || mk(t).pay_months || [];
 
 function buildControls() {
   $("in-contrib-t").innerHTML = allTickers().map((t) => `<option>${t}</option>`).join("");
@@ -84,7 +86,7 @@ function renderSummary() {
     return `<tr><td><b>${h.ticker}</b> <span class="muted">${d.name || ""}</span></td><td>${h.shares}</td>
       <td>${usd(d.price || 0)}</td><td>${krw(v * fx())}</td><td>${usd(d.dps_forward || 0)}</td>
       <td>${d.price ? pct((d.dps_forward || 0) / d.price) : "-"}</td><td>${krw(a * fx())}</td>
-      <td>${(d.pay_months || []).join("·")}월</td><td>${pct(d.growth_5y)}</td><td>${h.reinvest || h.ticker}</td>
+      <td>${payMonths(h.ticker).join("·")}월</td><td>${pct(d.growth_5y)}</td><td>${h.reinvest || h.ticker}</td>
       <td>${d.next_pay || d.next_ex || "-"}</td></tr>`;
   });
   $("holdings").innerHTML = `<tr><th>종목</th><th>수량</th><th>주가</th><th>평가액</th><th>주당 연배당</th><th>배당률</th>
@@ -105,7 +107,7 @@ function chart(id, cfg) {
 function renderMonths() {
   const labels = Array.from({ length: 12 }, (_, i) => i + 1 + "월");
   const datasets = S.cfg.holdings.map((h, i) => {
-    const d = mk(h.ticker), months = d.pay_months || [];
+    const d = mk(h.ticker), months = payMonths(h.ticker);
     const per = months.length ? (h.shares * (d.dps_forward || 0) * (1 - tax()) * fx()) / months.length : 0;
     return { label: h.ticker, data: labels.map((_, m) => (months.includes(m + 1) ? Math.round(per) : 0)),
       backgroundColor: COLORS[i % COLORS.length], stack: "s" };
@@ -120,7 +122,7 @@ function simulate() {
   const st = {};
   for (const t of allTickers()) {
     const d = mk(t);
-    st[t] = { shares: 0, price: d.price || 0, dps: d.dps_forward || 0, months: d.pay_months || [] };
+    st[t] = { shares: 0, price: d.price || 0, dps: d.dps_forward || 0, months: payMonths(t) };
   }
   for (const h of S.cfg.holdings) st[h.ticker].shares += h.shares;
   const reinvest = Object.fromEntries(S.cfg.holdings.map((h) => [h.ticker, h.reinvest || h.ticker]));
