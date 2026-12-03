@@ -1,0 +1,12 @@
+# 보유 종목 설정 — 수량이 바뀌면 이 파일만 고치면 됩니다 (GitHub 웹/모바일 앱에서 편집 가능)
+fx_krw: 1350          # 고정 환율 (원/달러)
+tax_rate: 0.15        # 미국 배당 원천징수율
+
+holdings:
+  # ticker: 종목, shares: 보유 수량, reinvest: 이 종목 배당으로 살 종목
+  - { ticker: MO,    shares: 320, reinvest: MO }
+  - { ticker: VZ,    shares: 368, reinvest: VZ }
+  - { ticker: AVGO,  shares: 230, reinvest: SCHD }
+  - { ticker: SCHD,  shares: 46,  reinvest: SCHD }
+  - { ticker: MSFT,  shares: 3,   reinvest: MSFT }
+  - { ticker: GOOGL, shares: 3,   reinvest: GOOGL }

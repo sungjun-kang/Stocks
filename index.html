@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>배당 트래커</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<header>
+  <h1>배당 트래커</h1>
+  <span id="updated" class="muted"></span>
+</header>
+
+<div id="notice" class="notice" hidden></div>
+
+<section class="kpis">
+  <div class="kpi"><label>평가액</label><b id="k-value">-</b><small id="k-value-usd"></small></div>
+  <div class="kpi"><label>연 예상 배당 (세후)</label><b id="k-annual">-</b><small id="k-annual-usd"></small></div>
+  <div class="kpi"><label>월 평균 배당 (세후)</label><b id="k-monthly">-</b><small id="k-yield"></small></div>
+  <div class="kpi"><label>누적 수령 배당</label><b id="k-received">-</b><small id="k-received-n"></small></div>
+</section>
+
+<section>
+  <h2>보유 종목</h2>
+  <div class="scroll"><table id="holdings"></table></div>
+  <p class="muted">* 지급월은 최근 1년 배당락월 기준입니다. 실제 입금은 보통 같은 달이나 다음 달에 들어옵니다.</p>
+</section>
+
+<section class="grid2">
+  <div>
+    <h2>월별 예상 배당 (세후, 원)</h2>
+    <div class="chart"><canvas id="c-months"></canvas></div>
+  </div>
+  <div>
+    <h2>실제 수령 배당 (원)</h2>
+    <div class="chart"><canvas id="c-actual"></canvas></div>
+  </div>
+</section>
+
+<section>
+  <h2>재투자 복리 예측</h2>
+  <div class="controls">
+    <label>환율 <input id="in-fx" type="number" step="10"></label>
+    <label>원천징수율 % <input id="in-tax" type="number" step="1"></label>
+    <label>주가 상승률
+      <select id="in-pricemode">
+        <option value="same">배당성장률과 동일 (배당률 유지)</option>
+        <option value="flat">0% (주가 고정)</option>
+        <option value="custom">직접 입력</option>
+      </select>
+    </label>
+    <label id="lbl-price" hidden>연 주가 상승률 % <input id="in-price" type="number" step="0.5" value="5"></label>
+    <label>월 추가 납입(원) <input id="in-contrib" type="number" step="100000" value="0"></label>
+    <label>납입 종목 <select id="in-contrib-t"></select></label>
+  </div>
+  <p class="muted">종목별 연 배당성장률 (기본값: 최근 5년 CAGR, 상한 10%)</p>
+  <div id="growth" class="growth"></div>
+  <div class="scroll"><table id="proj"></table></div>
+  <div class="chart"><canvas id="c-proj"></canvas></div>
+</section>
+
+<section>
+  <h2>배당 기록</h2>
+  <p class="muted">기록 추가는 <a id="edit-link" href="#">data/dividends.csv</a> 편집 (형식: 날짜,종목,세후금액USD,재매수종목,매수수량,매수가,메모)</p>
+  <div class="scroll"><table id="records"></table></div>
+</section>
+
+<footer class="muted">예측은 가정에 기반한 추정치이며 실제 결과와 다를 수 있습니다.</footer>
+<script src="app.js"></script>
+</body>
+</html>

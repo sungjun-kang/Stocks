@@ -1,0 +1,158 @@
+"""시세·배당 데이터 수집 + Discord 알림.
+
+GitHub Actions가 매일 실행합니다. 결과는 data/market.json 에 저장됩니다.
+환경변수 DISCORD_WEBHOOK_URL 이 있으면 배당락/지급일 알림을 보냅니다.
+"""
+import datetime as dt
+import json
+import os
+from pathlib import Path
+
+import requests
+import yaml
+import yfinance as yf
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data"
+MARKET = DATA / "market.json"
+
+cfg = yaml.safe_load((DATA / "holdings.yml").read_text(encoding="utf-8"))
+TAX = float(cfg.get("tax_rate", 0.15))
+FX = float(cfg.get("fx_krw", 1350))
+holdings = {h["ticker"]: h for h in cfg["holdings"]}
+tickers = sorted(set(holdings) | {h.get("reinvest", h["ticker"]) for h in holdings.values()})
+
+prev = json.loads(MARKET.read_text(encoding="utf-8")) if MARKET.exists() else {}
+prev_t = prev.get("tickers", {})
+today = dt.datetime.now(dt.timezone.utc).date()
+
+
+def to_date(v):
+    if v is None:
+        return None
+    if isinstance(v, list):
+        v = v[0] if v else None
+    if isinstance(v, dt.datetime):
+        return v.date()
+    if isinstance(v, dt.date):
+        return v
+    try:
+        return dt.date.fromisoformat(str(v)[:10])
+    except ValueError:
+        return None
+
+
+def growth_5y(divs):
+    """최근 완료 연도 기준 5년 배당 CAGR."""
+    if divs.empty:
+        return None
+    annual = divs.groupby(divs.index.year).sum()
+    end_y = today.year - 1
+    start_y = end_y - 5
+    if end_y not in annual or start_y not in annual or annual[start_y] <= 0:
+        return None
+    return float((annual[end_y] / annual[start_y]) ** (1 / 5) - 1)
+
+
+def fetch(sym):
+    t = yf.Ticker(sym)
+    hist = t.history(period="5d")
+    price = float(hist["Close"].iloc[-1])
+    divs = t.dividends
+    out = {"price": round(price, 4), "growth_5y": None, "freq": 0, "pay_months": [],
+           "dps_forward": 0.0, "dps_ttm": 0.0, "last_ex": None, "last_amount": None,
+           "next_ex": None, "next_pay": None}
+    if not divs.empty:
+        cutoff = divs.index[-1] - dt.timedelta(days=365)
+        ttm = divs[divs.index > cutoff]
+        out["freq"] = int(len(ttm))
+        out["pay_months"] = sorted({int(d.month) for d in ttm.index})
+        out["dps_ttm"] = round(float(ttm.sum()), 4)
+        out["last_amount"] = round(float(divs.iloc[-1]), 4)
+        out["last_ex"] = divs.index[-1].date().isoformat()
+        # 최근 배당 × 연 지급횟수 = 선행 연배당 (최근 인상분 반영)
+        out["dps_forward"] = round(out["last_amount"] * out["freq"], 4)
+        out["growth_5y"] = growth_5y(divs)
+    try:
+        cal = t.calendar or {}
+        if isinstance(cal, dict):
+            ex, pay = to_date(cal.get("Ex-Dividend Date")), to_date(cal.get("Dividend Date"))
+            out["next_ex"] = ex.isoformat() if ex else None
+            out["next_pay"] = pay.isoformat() if pay else None
+    except Exception as e:  # ETF 등은 calendar 가 없을 수 있음
+        print(f"[{sym}] calendar 없음: {e}")
+    try:
+        out["name"] = t.info.get("shortName") or sym
+    except Exception:
+        out["name"] = prev_t.get(sym, {}).get("name", sym)
+    return out
+
+
+def estimate(sym, info, market):
+    """보유 수량 기준 세후 배당액과 재매수 예상 수량."""
+    h = holdings.get(sym)
+    if not h or not info.get("last_amount"):
+        return None
+    amt = h["shares"] * info["last_amount"] * (1 - TAX)
+    target = h.get("reinvest", sym)
+    tprice = market.get(target, {}).get("price")
+    qty = amt / tprice if tprice else None
+    return amt, target, tprice, qty
+
+
+def notify(msg):
+    url = os.environ.get("DISCORD_WEBHOOK_URL")
+    print(msg)
+    if url:
+        r = requests.post(url, json={"content": msg}, timeout=15)
+        print("discord:", r.status_code)
+
+
+def main():
+    market = {}
+    for s in tickers:
+        try:
+            market[s] = fetch(s)
+        except Exception as e:
+            print(f"[{s}] 수집 실패: {e} — 이전 값 유지")
+            if s in prev_t:
+                market[s] = prev_t[s]
+
+    if not market:
+        raise SystemExit("시세를 하나도 받지 못했습니다 — market.json 을 덮어쓰지 않습니다.")
+
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    edit_link = f"https://github.com/{repo}/edit/main/data/dividends.csv" if repo else "data/dividends.csv"
+    messages = []
+    for s, info in market.items():
+        est = estimate(s, info, market)
+        if not est:
+            continue
+        amt, target, tprice, qty = est
+        qty_txt = f"{target} 약 {qty:.3f}주 (현재가 ${tprice:,.2f})" if qty else target
+        # 1) 새 배당락 감지
+        new_ex = info.get("last_ex")
+        if new_ex and new_ex != prev_t.get(s, {}).get("last_ex") and prev_t:
+            if (today - dt.date.fromisoformat(new_ex)).days <= 7:
+                pay = f", 지급 예정일 {info['next_pay']}" if info.get("next_pay") else ""
+                messages.append(
+                    f"📌 **{s} 배당락** ({new_ex}{pay})\n"
+                    f"주당 ${info['last_amount']} × {holdings[s]['shares']}주 → 세후 약 **${amt:,.2f}** "
+                    f"(₩{amt * FX:,.0f})\n재매수 예상: {qty_txt}")
+        # 2) 지급일 당일
+        if info.get("next_pay") == today.isoformat():
+            messages.append(
+                f"💰 **{s} 배당 지급일** — 세후 약 ${amt:,.2f} (₩{amt * FX:,.0f})\n"
+                f"재매수 예상: {qty_txt}\n입금·재매수 후 기록하기 👉 {edit_link}")
+
+    if messages:
+        notify("\n\n".join(messages))
+
+    MARKET.write_text(json.dumps({
+        "updated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
+        "tickers": market,
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
