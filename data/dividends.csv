@@ -1,1 +1,21 @@
-date,ticker,amount_usd,reinvest_ticker,shares_bought,price_usd,memo
+date,ticker,amount,currency,reinvest_ticker,shares_bought,price_usd,memo
+2026-01-09,MO,465518,KRW,MO,,,증권사 내배당
+2026-02-04,VZ,359931,KRW,VZ,,,증권사 내배당
+2026-03-13,MSFT,4039,KRW,MSFT,,,증권사 내배당
+2026-03-17,GOOGL,942,KRW,GOOGL,,,증권사 내배당
+2026-03-31,SCHD,11274,KRW,SCHD,,,증권사 내배당
+2026-03-31,AVGO,226253,KRW,SCHD,,,증권사 내배당
+2026-04-30,MO,481917,KRW,MO,,,증권사 내배당
+2026-05-04,VZ,378178,KRW,VZ,,,증권사 내배당
+2026-06-11,MSFT,4156,KRW,MSFT,,,증권사 내배당
+2026-06-16,GOOGL,996,KRW,GOOGL,,,증권사 내배당
+2026-06-30,SCHD,13241,KRW,SCHD,,,증권사 내배당
+2026-06-30,AVGO,230454,KRW,SCHD,,,증권사 내배당
+2026-07-10,MO,497469,KRW,MO,,,증권사 내배당
+2026-08-04,VZ,368242,KRW,VZ,,,증권사 내배당
+2026-09-10,MSFT,3652,KRW,MSFT,,,증권사 내배당
+2026-09-15,GOOGL,887,KRW,GOOGL,,,증권사 내배당
+2026-09-29,SCHD,14864,KRW,SCHD,,,증권사 내배당
+2026-09-30,AVGO,203080,KRW,SCHD,,,증권사 내배당
+2026-10-12,MO,469316,KRW,MO,,,증권사 내배당
+2026-11-03,VZ,349142,KRW,VZ,,,증권사 내배당

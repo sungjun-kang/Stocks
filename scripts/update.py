@@ -111,6 +111,23 @@ def estimate(sym, info, market):
     return amt, target, tprice, qty
 
 
+def update_fx():
+    """달러로 받은 배당의 원화 환산용: 기록 시작일부터 오늘까지 일별 원/달러 환율 → data/fx.json"""
+    import csv
+    path = DATA / "dividends.csv"
+    dates = [r["date"] for r in csv.DictReader(path.open(encoding="utf-8")) if r.get("date")]
+    if not dates:
+        return
+    start = (dt.date.fromisoformat(min(dates)) - dt.timedelta(days=10)).isoformat()
+    hist = yf.Ticker("KRW=X").history(start=start)
+    if hist.empty:
+        print("환율 수집 실패 — fx.json 유지")
+        return
+    rates = {d.date().isoformat(): round(float(v), 2) for d, v in hist["Close"].items()}
+    (DATA / "fx.json").write_text(json.dumps(rates, indent=0), encoding="utf-8")
+    print(f"환율 {len(rates)}일치 저장")
+
+
 def notify(msg):
     url = os.environ.get("DISCORD_WEBHOOK_URL")
     print(msg)
@@ -158,6 +175,11 @@ def main():
 
     if messages:
         notify("\n\n".join(messages))
+
+    try:
+        update_fx()
+    except Exception as e:
+        print(f"환율 업데이트 실패: {e}")
 
     MARKET.write_text(json.dumps({
         "updated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),

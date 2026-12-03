@@ -3,7 +3,7 @@ Chart.defaults.maintainAspectRatio = false;
 const GROWTH_CAP = 0.10, GROWTH_FLOOR = -0.05, GROWTH_DEFAULT = 0.03;
 const YEARS = [1, 3, 5, 10];
 const COLORS = ["#2563eb", "#16a34a", "#d97706", "#9333ea", "#dc2626", "#0891b2", "#65a30d", "#db2777"];
-const S = { cfg: null, market: null, records: [], growth: {}, charts: {} };
+const S = { cfg: null, market: null, records: [], fxRates: {}, fxKeys: [], growth: {}, charts: {} };
 
 const $ = (id) => document.getElementById(id);
 const krw = (v) => "₩" + Math.round(v).toLocaleString("ko-KR");
@@ -31,6 +31,7 @@ async function init() {
   S.cfg = jsyaml.load(await load("data/holdings.yml"));
   try { S.records = parseCSV(await load("data/dividends.csv")); } catch { S.records = []; }
   try { S.market = JSON.parse(await load("data/market.json")); } catch { S.market = null; }
+  try { S.fxRates = JSON.parse(await load("data/fx.json")); S.fxKeys = Object.keys(S.fxRates).sort(); } catch { S.fxRates = {}; S.fxKeys = []; }
 
   $("in-fx").value = S.cfg.fx_krw ?? 1350;
   $("in-tax").value = Math.round((S.cfg.tax_rate ?? 0.15) * 100);
@@ -175,24 +176,58 @@ function renderProjection() {
       plugins: { tooltip: { callbacks: { label: (c) => krw(c.raw) } } } } });
 }
 
+// ── 실제 수령 배당 ─────────────────────────────────────
+// 원화(KRW)로 받은 건은 그대로, 달러(USD)로 받은 건은 수령일 환율(data/fx.json)로 원화 환산
+function fxOn(date) {
+  const keys = S.fxKeys;
+  if (!keys.length) return { rate: fx(), exact: false };
+  let lo = 0, hi = keys.length - 1, best = -1;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (keys[mid] <= date) { best = mid; lo = mid + 1; } else hi = mid - 1; }
+  if (best < 0) return { rate: fx(), exact: false };
+  return { rate: S.fxRates[keys[best]], exact: true };
+}
+
+function normRecord(r) {
+  // 예전 형식(amount_usd)도 읽기
+  const currency = (r.currency || (r.amount_usd ? "USD" : "KRW")).toUpperCase();
+  const amount = +(r.amount || r.amount_usd || 0);
+  if (currency === "USD") {
+    const f = fxOn(r.date);
+    return { ...r, currency, amount, krw: amount * f.rate, rate: f.rate, exactFx: f.exact };
+  }
+  return { ...r, currency, amount, krw: amount };
+}
+
 function renderRecords() {
-  const rec = [...S.records].sort((a, b) => b.date.localeCompare(a.date));
-  const total = rec.reduce((s, r) => s + (+r.amount_usd || 0), 0);
-  $("k-received").textContent = krw(total * fx());
-  $("k-received-n").textContent = `${rec.length}건 · ${usd(total)}`;
+  const rec = S.records.map(normRecord).sort((a, b) => b.date.localeCompare(a.date));
+  const totalKrw = rec.reduce((s, r) => s + r.krw, 0);
+  const krwOnly = rec.filter((r) => r.currency === "KRW").reduce((s, r) => s + r.amount, 0);
+  const usdOnly = rec.filter((r) => r.currency === "USD").reduce((s, r) => s + r.amount, 0);
+  $("k-received").textContent = krw(totalKrw);
+  $("k-received-n").textContent = `${rec.length}건` + (krwOnly ? ` · 원화 ${krw(krwOnly)}` : "") + (usdOnly ? ` · 달러 ${usd(usdOnly)}` : "");
   $("records").innerHTML = rec.length
-    ? `<tr><th>날짜</th><th>종목</th><th>세후 금액</th><th>원화</th><th>재매수</th><th>수량</th><th>매수가</th><th>메모</th></tr>` +
-      rec.map((r) => `<tr><td>${r.date}</td><td>${r.ticker}</td><td>${usd(+r.amount_usd || 0)}</td>
-        <td>${krw((+r.amount_usd || 0) * fx())}</td><td>${r.reinvest_ticker}</td><td>${r.shares_bought}</td>
+    ? `<tr><th>날짜</th><th>종목</th><th>받은 금액</th><th>원화 환산</th><th>적용 환율</th><th>재매수</th><th>수량</th><th>매수가</th><th>메모</th></tr>` +
+      rec.map((r) => `<tr><td>${r.date}</td><td>${r.ticker}</td>
+        <td>${r.currency === "USD" ? usd(r.amount) : krw(r.amount)}</td>
+        <td>${krw(r.krw)}</td>
+        <td>${r.currency === "USD" ? r.rate.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) + (r.exactFx ? "" : " (고정)") : "-"}</td>
+        <td>${r.reinvest_ticker || ""}</td><td>${r.shares_bought || ""}</td>
         <td>${r.price_usd ? usd(+r.price_usd) : ""}</td><td>${r.memo || ""}</td></tr>`).join("")
     : `<tr><td class="muted">아직 기록이 없습니다.</td></tr>`;
-  const byMonth = {};
-  for (const r of rec) byMonth[r.date.slice(0, 7)] = (byMonth[r.date.slice(0, 7)] || 0) + (+r.amount_usd || 0) * fx();
-  const labels = Object.keys(byMonth).sort();
-  chart("c-actual", { type: "bar",
-    data: { labels, datasets: [{ label: "수령 배당", data: labels.map((k) => Math.round(byMonth[k])), backgroundColor: COLORS[1] }] },
-    options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => krw(c.raw) } } },
-      scales: { y: { ticks: { callback: (v) => (v / 10000).toLocaleString() + "만" } } } } });
+
+  const empty = !rec.length;
+  $("actual-empty").hidden = !empty;
+  $("c-actual").parentElement.hidden = empty;
+  if (empty) return;
+  const labels = [...new Set(rec.map((r) => r.date.slice(0, 7)))].sort();
+  const tickers = [...new Set([...S.cfg.holdings.map((h) => h.ticker), ...rec.map((r) => r.ticker)])];
+  const datasets = tickers.map((t, i) => ({
+    label: t, stack: "s", backgroundColor: COLORS[i % COLORS.length],
+    data: labels.map((m) => Math.round(rec.filter((r) => r.ticker === t && r.date.startsWith(m)).reduce((s, r) => s + r.krw, 0))),
+  })).filter((d) => d.data.some((v) => v));
+  chart("c-actual", { type: "bar", data: { labels: labels.map((l) => l.slice(2).replace("-", ".")), datasets },
+    options: { plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${krw(c.raw)}` } } },
+      scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: (v) => (v / 10000).toLocaleString() + "만" } } } } });
 }
 
 init().catch((e) => {

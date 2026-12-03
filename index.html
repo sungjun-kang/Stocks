@@ -36,6 +36,7 @@
   </div>
   <div>
     <h2>실제 수령 배당 (원)</h2>
+    <p id="actual-empty" class="muted" hidden>아직 기록이 없습니다. data/dividends.csv 에 입금 내역을 추가하세요.</p>
     <div class="chart"><canvas id="c-actual"></canvas></div>
   </div>
 </section>
@@ -64,7 +65,7 @@
 
 <section>
   <h2>배당 기록</h2>
-  <p class="muted">기록 추가는 <a id="edit-link" href="#">data/dividends.csv</a> 편집 (형식: 날짜,종목,세후금액USD,재매수종목,매수수량,매수가,메모)</p>
+  <p class="muted">기록 추가는 <a id="edit-link" href="#">data/dividends.csv</a> 편집 (형식: 날짜,종목,금액,통화(KRW/USD),재매수종목,매수수량,매수가USD,메모 · 달러 수령분은 수령일 환율로 원화 환산)</p>
   <div class="scroll"><table id="records"></table></div>
 </section>
 
