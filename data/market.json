@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-03T05:52+00:00",
+  "updated": "2026-12-04T11:27+00:00",
   "tickers": {
     "AVGO": {
-      "price": 340.36,
+      "price": 344.08,
       "growth_5y": 0.12633302989831052,
       "freq": 4,
       "pay_months": [
@@ -26,7 +26,7 @@
       "name": "Broadcom Inc."
     },
     "GOOGL": {
-      "price": 291.63,
+      "price": 291.71,
       "growth_5y": null,
       "freq": 4,
       "pay_months": [
@@ -50,7 +50,7 @@
       "name": "Alphabet Inc."
     },
     "MO": {
-      "price": 77.34,
+      "price": 77.13,
       "growth_5y": 0.04117296495987799,
       "freq": 4,
       "pay_months": [
@@ -74,7 +74,7 @@
       "name": "Altria Group, Inc."
     },
     "MSFT": {
-      "price": 476.54,
+      "price": 467.11,
       "growth_5y": 0.10221553083716572,
       "freq": 4,
       "pay_months": [
@@ -98,7 +98,7 @@
       "name": "Microsoft Corporation"
     },
     "SCHD": {
-      "price": 35.6,
+      "price": 35.59,
       "growth_5y": 0.09133283157383043,
       "freq": 4,
       "pay_months": [
@@ -122,7 +122,7 @@
       "name": "Schwab US Dividend Equity ETF"
     },
     "VZ": {
-      "price": 47.82,
+      "price": 47.43,
       "growth_5y": 0.01952198974825703,
       "freq": 4,
       "pay_months": [
