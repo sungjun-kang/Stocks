@@ -2,7 +2,7 @@ name: discord-sync
 
 on:
   schedule:
-    - cron: "*/15 * * * *"   # 15분마다 #배당기록 채널 확인
+    - cron: "7,22,37,52 * * * *"   # 15분마다 (정각대 혼잡 피해 7분 오프셋)
   workflow_dispatch:          # Actions 탭에서 즉시 실행
 
 permissions:
