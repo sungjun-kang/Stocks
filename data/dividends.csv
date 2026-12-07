@@ -17,5 +17,5 @@ date,ticker,amount,currency,reinvest_ticker,shares_bought,price_usd,memo
 2026-09-15,GOOGL,887,KRW,GOOGL,,,증권사 내배당
 2026-09-29,SCHD,14864,KRW,SCHD,,,증권사 내배당
 2026-09-30,AVGO,203080,KRW,SCHD,,,증권사 내배당
-2026-10-12,MO,469316,KRW,MO,,,증권사 내배당
+2026-10-12,MO,469316,KRW,MO,3,72.00,증권사 내배당
 2026-11-03,VZ,349142,KRW,VZ,,,증권사 내배당
