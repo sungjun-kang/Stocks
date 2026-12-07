@@ -1,8 +1,10 @@
 {
-  "updated": "2026-12-05T04:06+00:00",
+  "updated": "2026-12-07T23:43+00:00",
   "tickers": {
     "AVGO": {
-      "price": 317.18,
+      "price": 310.22,
+      "prev_close": 317.18,
+      "change_pct": -2.19,
       "growth_5y": 0.12633302989831052,
       "freq": 4,
       "pay_months": [
@@ -26,7 +28,9 @@
       "name": "Broadcom Inc."
     },
     "GOOGL": {
-      "price": 285.39,
+      "price": 287.75,
+      "prev_close": 285.39,
+      "change_pct": 0.83,
       "growth_5y": null,
       "freq": 4,
       "pay_months": [
@@ -50,7 +54,9 @@
       "name": "Alphabet Inc."
     },
     "MO": {
-      "price": 79.28,
+      "price": 79.22,
+      "prev_close": 79.28,
+      "change_pct": -0.08,
       "growth_5y": 0.04117296495987799,
       "freq": 4,
       "pay_months": [
@@ -74,7 +80,9 @@
       "name": "Altria Group, Inc."
     },
     "MSFT": {
-      "price": 450.0,
+      "price": 458.57,
+      "prev_close": 450.0,
+      "change_pct": 1.9,
       "growth_5y": 0.10221553083716572,
       "freq": 4,
       "pay_months": [
@@ -87,8 +95,8 @@
       "dps_ttm": 3.71,
       "last_ex": "2026-11-19",
       "last_amount": 0.98,
-      "next_ex": "2026-11-19",
-      "next_pay": "2026-12-10",
+      "next_ex": "2027-02-18",
+      "next_pay": "2027-03-11",
       "ex_months": [
         2,
         5,
@@ -98,7 +106,9 @@
       "name": "Microsoft Corporation"
     },
     "SCHD": {
-      "price": 35.71,
+      "price": 35.47,
+      "prev_close": 35.71,
+      "change_pct": -0.67,
       "growth_5y": 0.09133283157383043,
       "freq": 4,
       "pay_months": [
@@ -122,7 +132,9 @@
       "name": "Schwab US Dividend Equity ETF"
     },
     "VZ": {
-      "price": 48.45,
+      "price": 48.72,
+      "prev_close": 48.45,
+      "change_pct": 0.56,
       "growth_5y": 0.01952198974825703,
       "freq": 4,
       "pay_months": [
@@ -135,8 +147,8 @@
       "dps_ttm": 2.814,
       "last_ex": "2026-10-09",
       "last_amount": 0.708,
-      "next_ex": "2026-10-09",
-      "next_pay": "2026-11-02",
+      "next_ex": "2027-01-08",
+      "next_pay": "2027-02-01",
       "ex_months": [
         1,
         4,
@@ -145,5 +157,6 @@
       ],
       "name": "Verizon Communications Inc."
     }
-  }
+  },
+  "notified": []
 }
