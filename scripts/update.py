@@ -59,7 +59,10 @@ def fetch(sym):
     hist = t.history(period="5d")
     price = float(hist["Close"].iloc[-1])
     divs = t.dividends
-    out = {"price": round(price, 4), "growth_5y": None, "freq": 0, "pay_months": [],
+    prev_close = float(hist["Close"].iloc[-2]) if len(hist) > 1 else price
+    out = {"price": round(price, 4), "prev_close": round(prev_close, 4),
+           "change_pct": round((price / prev_close - 1) * 100, 2) if prev_close else 0.0,
+           "growth_5y": None, "freq": 0, "pay_months": [],
            "dps_forward": 0.0, "dps_ttm": 0.0, "last_ex": None, "last_amount": None,
            "next_ex": None, "next_pay": None}
     ex, pay = None, None
@@ -152,6 +155,14 @@ def main():
     repo = os.environ.get("GITHUB_REPOSITORY")
     edit_link = f"https://github.com/{repo}/edit/main/data/dividends.csv" if repo else "data/dividends.csv"
     messages = []
+    notified = set(prev.get("notified", []))
+    fresh = []
+
+    def once(key, text):
+        if key not in notified:
+            notified.add(key)
+            fresh.append(key)
+            messages.append(text)
     for s, info in market.items():
         est = estimate(s, info, market)
         if not est:
@@ -163,13 +174,13 @@ def main():
         if new_ex and new_ex != prev_t.get(s, {}).get("last_ex") and prev_t:
             if (today - dt.date.fromisoformat(new_ex)).days <= 7:
                 pay = f", 지급 예정일 {info['next_pay']}" if info.get("next_pay") else ""
-                messages.append(
+                once(f"ex:{s}:{new_ex}",
                     f"📌 **{s} 배당락** ({new_ex}{pay})\n"
                     f"주당 ${info['last_amount']} × {holdings[s]['shares']}주 → 세후 약 **${amt:,.2f}** "
                     f"(₩{amt * FX:,.0f})\n재매수 예상: {qty_txt}")
         # 2) 지급일 당일
         if info.get("next_pay") == today.isoformat():
-            messages.append(
+            once(f"pay:{s}:{today.isoformat()}",
                 f"💰 **{s} 배당 지급일** — 세후 약 ${amt:,.2f} (₩{amt * FX:,.0f})\n"
                 f"재매수 예상: {qty_txt}\n입금·재매수 후 기록하기 👉 {edit_link}")
 
@@ -184,6 +195,7 @@ def main():
     MARKET.write_text(json.dumps({
         "updated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
         "tickers": market,
+        "notified": sorted(notified)[-200:],
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 
 

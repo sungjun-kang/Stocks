@@ -12,7 +12,28 @@
 <header>
   <h1>배당 트래커</h1>
   <span id="updated" class="muted"></span>
+  <span class="spacer"></span>
+  <span id="refresh-status" class="muted"></span>
+  <button id="btn-refresh" type="button" title="GitHub Actions로 최신 시세를 받아옵니다">↻ 시세 업데이트</button>
 </header>
+
+<dialog id="token-dlg">
+  <form method="dialog">
+    <h3>시세 업데이트용 GitHub 토큰</h3>
+    <p class="muted">처음 한 번만 입력하면 이 브라우저에만 저장됩니다. 저장소나 사이트에는 올라가지 않습니다.</p>
+    <ol class="muted">
+      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Fine-grained token 만들기</a></li>
+      <li>Repository access: <b>Only select repositories → Stocks</b></li>
+      <li>Permissions → Repository → <b>Actions: Read and write</b> (나머지는 그대로)</li>
+      <li>생성된 토큰(github_pat_…)을 아래에 붙여넣기</li>
+    </ol>
+    <input id="token-input" type="password" placeholder="github_pat_..." autocomplete="off">
+    <div class="dlg-btns">
+      <button value="cancel" type="submit">취소</button>
+      <button id="token-save" value="save" type="submit">저장 후 업데이트</button>
+    </div>
+  </form>
+</dialog>
 
 <div id="notice" class="notice" hidden></div>
 

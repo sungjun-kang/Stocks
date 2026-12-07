@@ -45,7 +45,7 @@ async function init() {
     renderRecords();
     return;
   }
-  $("updated").textContent = "시세 업데이트: " + new Date(S.market.updated).toLocaleString("ko-KR");
+  renderUpdated();
 
   for (const t of allTickers()) {
     const g = S.market.tickers[t]?.growth_5y;
@@ -85,12 +85,12 @@ function renderSummary() {
     const d = mk(h.ticker), v = h.shares * (d.price || 0), a = h.shares * (d.dps_forward || 0) * (1 - tax());
     value += v; annual += a;
     return `<tr><td><b>${h.ticker}</b> <span class="muted">${d.name || ""}</span></td><td>${h.shares}</td>
-      <td>${usd(d.price || 0)}</td><td>${krw(v * fx())}</td><td>${usd(d.dps_forward || 0)}</td>
+      <td>${usd(d.price || 0)}</td><td class="${(d.change_pct || 0) > 0 ? "up" : (d.change_pct || 0) < 0 ? "down" : ""}">${d.change_pct == null ? "-" : (d.change_pct > 0 ? "+" : "") + d.change_pct.toFixed(2) + "%"}</td><td>${krw(v * fx())}</td><td>${usd(d.dps_forward || 0)}</td>
       <td>${d.price ? pct((d.dps_forward || 0) / d.price) : "-"}</td><td>${krw(a * fx())}</td>
       <td>${payMonths(h.ticker).join("·")}월</td><td>${pct(d.growth_5y)}</td><td>${h.reinvest || h.ticker}</td>
       <td>${d.next_pay || d.next_ex || "-"}</td></tr>`;
   });
-  $("holdings").innerHTML = `<tr><th>종목</th><th>수량</th><th>주가</th><th>평가액</th><th>주당 연배당</th><th>배당률</th>
+  $("holdings").innerHTML = `<tr><th>종목</th><th>수량</th><th>주가</th><th>일간</th><th>평가액</th><th>주당 연배당</th><th>배당률</th>
     <th>연배당(세후)</th><th>지급월*</th><th>5년 배당성장</th><th>재투자</th><th>다음 지급/배당락</th></tr>` + rows.join("");
   $("k-value").textContent = krw(value * fx());
   $("k-value-usd").textContent = usd(value);
@@ -207,12 +207,12 @@ function renderRecords() {
   $("k-received-n").textContent = `${rec.length}건` + (krwOnly ? ` · 원화 ${krw(krwOnly)}` : "") + (usdOnly ? ` · 달러 ${usd(usdOnly)}` : "");
   $("records").innerHTML = rec.length
     ? `<tr><th>날짜</th><th>종목</th><th>받은 금액</th><th>원화 환산</th><th>적용 환율</th><th>재매수</th><th>수량</th><th>매수가</th><th>메모</th></tr>` +
-      rec.map((r) => `<tr><td>${r.date}</td><td>${r.ticker}</td>
+      rec.map((r) => `<tr><td>${esc(r.date)}</td><td>${esc(r.ticker)}</td>
         <td>${r.currency === "USD" ? usd(r.amount) : krw(r.amount)}</td>
         <td>${krw(r.krw)}</td>
         <td>${r.currency === "USD" ? r.rate.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) + (r.exactFx ? "" : " (고정)") : "-"}</td>
-        <td>${r.reinvest_ticker || ""}</td><td>${r.shares_bought || ""}</td>
-        <td>${r.price_usd ? usd(+r.price_usd) : ""}</td><td>${r.memo || ""}</td></tr>`).join("")
+        <td>${esc(r.reinvest_ticker)}</td><td>${esc(r.shares_bought)}</td>
+        <td>${r.price_usd ? usd(+r.price_usd) : ""}</td><td>${esc(r.memo)}</td></tr>`).join("")
     : `<tr><td class="muted">아직 기록이 없습니다.</td></tr>`;
 
   const empty = !rec.length;
@@ -229,6 +229,107 @@ function renderRecords() {
     options: { plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${krw(c.raw)}` } } },
       scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: (v) => (v / 10000).toLocaleString() + "만" } } } } });
 }
+
+// ── 시세 신선도 + 수동 업데이트 ─────────────────────────
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const REPO = (() => {
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/), r = location.pathname.split("/").filter(Boolean)[0];
+  return m && r ? `${m[1]}/${r}` : "sungjun-kang/Stocks";
+})();
+const TOKEN_KEY = "dt_gh_token";
+const getToken = () => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } };
+const setToken = (v) => { try { v ? localStorage.setItem(TOKEN_KEY, v) : localStorage.removeItem(TOKEN_KEY); } catch {} };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function usMarketOpen(now = new Date()) {
+  // 뉴욕 시간 기준 평일 09:30~16:00 (공휴일은 고려하지 않음)
+  const ny = new Date(now.toLocaleString("en-US", { timeZone: "America/New_York" }));
+  const d = ny.getDay(), mins = ny.getHours() * 60 + ny.getMinutes();
+  return d >= 1 && d <= 5 && mins >= 570 && mins < 960;
+}
+
+function ago(iso) {
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 1) return "방금";
+  if (m < 60) return `${m}분 전`;
+  if (m < 1440) return `${Math.floor(m / 60)}시간 전`;
+  return `${Math.floor(m / 1440)}일 전`;
+}
+
+function renderUpdated() {
+  if (!S.market) return;
+  const t = new Date(S.market.updated);
+  const open = usMarketOpen();
+  const staleMin = (Date.now() - t) / 60000;
+  const stale = open ? staleMin > 90 : staleMin > 60 * 30;
+  $("updated").innerHTML = `시세 ${t.toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+    (<span class="${stale ? "stale" : ""}">${ago(S.market.updated)}</span>) · 미국장 ${open ? "🟢 열림" : "⚪ 닫힘"}`;
+}
+
+async function reloadMarket() {
+  S.market = JSON.parse(await load("data/market.json"));
+  try { S.fxRates = JSON.parse(await load("data/fx.json")); S.fxKeys = Object.keys(S.fxRates).sort(); } catch {}
+  renderUpdated();
+  renderAll();
+}
+
+async function gh(path, opts = {}) {
+  const r = await fetch(`https://api.github.com/repos/${REPO}${path}`, {
+    ...opts,
+    headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${getToken()}`, "X-GitHub-Api-Version": "2022-11-28", ...(opts.headers || {}) },
+  });
+  if (r.status === 401 || r.status === 403 || r.status === 404) {
+    const e = new Error("토큰 권한을 확인하세요 (Actions: Read and write, Stocks 저장소)"); e.auth = true; throw e;
+  }
+  if (!r.ok) throw new Error(`GitHub API ${r.status}`);
+  return r.status === 204 ? null : r.json();
+}
+
+async function manualRefresh() {
+  if (!getToken()) { $("token-dlg").showModal(); return; }
+  const btn = $("btn-refresh"), st = $("refresh-status");
+  const before = S.market?.updated;
+  btn.disabled = true;
+  try {
+    const started = new Date(Date.now() - 5000).toISOString();
+    st.textContent = "업데이트 요청 중…";
+    await gh("/actions/workflows/update.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main" }) });
+    // 실행 완료 대기 (최대 6분)
+    let run = null;
+    for (let i = 0; i < 72; i++) {
+      await sleep(5000);
+      const data = await gh(`/actions/workflows/update.yml/runs?event=workflow_dispatch&per_page=3`);
+      run = data.workflow_runs.find((r) => r.created_at >= started.slice(0, 19)) || null;
+      st.textContent = !run ? "실행 대기 중…" : run.status === "completed" ? "시세 반영 중…" : "시세 받는 중…";
+      if (run && run.status === "completed") break;
+    }
+    if (!run || run.conclusion !== "success") throw new Error("업데이트 실패 — GitHub Actions 로그를 확인하세요");
+    // 사이트 반영 대기 (GitHub Pages 배포, 최대 3분)
+    for (let i = 0; i < 36; i++) {
+      await sleep(5000);
+      try {
+        const m = JSON.parse(await load("data/market.json"));
+        if (m.updated !== before) { await reloadMarket(); st.textContent = "✅ 업데이트 완료"; setTimeout(() => (st.textContent = ""), 5000); return; }
+      } catch {}
+    }
+    st.textContent = "완료 — 사이트 반영이 늦어지고 있어요. 잠시 후 새로고침하세요.";
+  } catch (e) {
+    st.textContent = "⚠️ " + e.message;
+    if (e.auth) { setToken(null); }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+$("btn-refresh").addEventListener("click", manualRefresh);
+$("token-save").addEventListener("click", (ev) => {
+  const v = $("token-input").value.trim();
+  if (!v) { ev.preventDefault(); return; }
+  setToken(v); $("token-input").value = "";
+  setTimeout(manualRefresh, 0);
+});
+// 페이지를 열어둔 동안 5분마다 최신 데이터 확인
+setInterval(() => { if (!document.hidden && S.market) reloadMarket().catch(() => {}); else renderUpdated(); }, 5 * 60 * 1000);
 
 init().catch((e) => {
   $("notice").hidden = false;
