@@ -44,10 +44,32 @@
   <div class="kpi"><label>누적 수령 배당</label><b id="k-received">-</b><small id="k-received-n"></small></div>
 </section>
 
+<section class="grid2">
+  <div>
+    <h2>🎯 목표 달성 진행률</h2>
+    <p id="goal-current"></p>
+    <div id="goals"></div>
+    <p id="goal-note" class="muted"></p>
+  </div>
+  <div>
+    <h2>🧾 금융소득종합과세 (연 2,000만 원)</h2>
+    <div id="fin"></div>
+    <p class="muted">일반계좌의 이자·배당(세전) 합계가 연 2,000만 원을 넘으면 초과분이 다른 소득과 합산 과세되고, 은퇴 후 건강보험료에도 반영됩니다.
+      연금저축·ISA 안의 분배금은 포함되지 않습니다. 달러 배당은 지급일 환율로 환산하며, 예금 이자 등은 data/accounts.yml 의 other_financial_income_krw 에 적어주세요.</p>
+  </div>
+</section>
+
 <section>
-  <h2>보유 종목</h2>
+  <h2>보유 종목 <span class="muted">미국 직접보유</span></h2>
   <div class="scroll"><table id="holdings"></table></div>
   <p class="muted">* 지급월은 holdings.yml 의 pay_months(증권사 실제 입금월) 기준입니다.</p>
+</section>
+
+<section id="acc-section">
+  <h2>연금저축 · ISA</h2>
+  <div class="scroll"><table id="acc-table"></table></div>
+  <p id="acc-note" class="muted"></p>
+  <p class="muted">수량은 data/accounts.yml 에서 고치면 됩니다. 시세는 자동으로 업데이트됩니다.</p>
 </section>
 
 <section class="grid2">
@@ -63,7 +85,7 @@
 </section>
 
 <section>
-  <h2>재투자 복리 예측</h2>
+  <h2>재투자 복리 예측 <span class="muted">미국주식 + 연금저축 + ISA, 40년</span></h2>
   <div class="controls">
     <label>환율 <input id="in-fx" type="number" step="10"></label>
     <label>원천징수율 % <input id="in-tax" type="number" step="1"></label>
@@ -75,9 +97,10 @@
       </select>
     </label>
     <label id="lbl-price" hidden>연 주가 상승률 % <input id="in-price" type="number" step="0.5" value="5"></label>
-    <label>월 추가 납입(원) <input id="in-contrib" type="number" step="100000" value="0"></label>
+    <label>미국주식 월 추가 납입(원) <input id="in-contrib" type="number" step="100000" value="0"></label>
     <label>납입 종목 <select id="in-contrib-t"></select></label>
   </div>
+  <div id="acc-controls" class="controls"></div>
   <p class="muted">종목별 연 배당성장률 (기본값: 최근 5년 CAGR, 상한 10%)</p>
   <div id="growth" class="growth"></div>
   <div class="scroll"><table id="proj"></table></div>

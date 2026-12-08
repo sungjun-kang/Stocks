@@ -258,6 +258,56 @@ class Discord:
         self._req("POST", f"/channels/{self.ch}/messages", json=payload)
 
 
+# ── 금융소득종합과세 경고 (일반계좌 이자·배당 세전 연 2,000만 원) ──
+FIN_THRESHOLDS = [(15_000_000, "⚠️ 주의"), (20_000_000, "⛔ 초과")]
+
+
+def ytd_financial_income(divs, year):
+    """올해 받은 배당의 세전 원화 합계 (+ accounts.yml 의 기타 금융소득)."""
+    fx_path = DATA / "fx.json"
+    rates = json.loads(fx_path.read_text()) if fx_path.exists() else {}
+    keys = sorted(rates)
+    import yaml
+    hold = yaml.safe_load(HOLDINGS.read_text(encoding="utf-8")) or {}
+    tax, fixed = float(hold.get("tax_rate", 0.15)), float(hold.get("fx_krw", 1350))
+    acc_path = DATA / "accounts.yml"
+    other = (yaml.safe_load(acc_path.read_text(encoding="utf-8")) or {}).get("other_financial_income_krw", 0) if acc_path.exists() else 0
+
+    def rate_on(d):
+        best = None
+        for k in keys:
+            if k <= d:
+                best = k
+            else:
+                break
+        return rates[best] if best else fixed
+
+    total = float(other or 0)
+    for r in divs:
+        if not r["date"].startswith(str(year)):
+            continue
+        amt = num(r["amount"])
+        if r["currency"] == "USD":
+            m = re.search(r"세전\s*([\d.]+)", r["memo"] or "")
+            total += (float(m[1]) if m else amt / (1 - tax)) * rate_on(r["date"])
+        else:
+            total += amt / (1 - tax)
+    return total
+
+
+def fin_alert(divs, state):
+    year = dt.datetime.now(KST).year
+    total = ytd_financial_income(divs, year)
+    lines = []
+    for limit, label in FIN_THRESHOLDS:
+        key = f"fin:{year}:{limit}"
+        if total >= limit and key not in state.setdefault("alerts", []):
+            state["alerts"].append(key)
+            lines.append(f"{label} **{year}년 금융소득(세전) {total / 10000:,.0f}만 원** — 금융소득종합과세 기준 2,000만 원의 "
+                         f"{total / 20_000_000 * 100:.0f}%예요. 남은 배당 일정과 ISA·연금 활용을 점검하세요.")
+    return lines
+
+
 HELP = ("❓ 읽을 수 있는 알림을 찾지 못했어요. NH투자증권 **해외증권 권리발생 안내**(배당) 또는 "
         "**해외주식 체결집계 내역 안내**(매수/매도) 카톡을 그대로 붙여넣어 주세요.\n"
         "늦게 붙여넣는 배당 알림은 첫 줄에 `2026-11-10` 처럼 실제 지급일을 적어주세요.")
@@ -280,6 +330,8 @@ def main():
         items, bad = parse_message(dc.text_of(m), ts)
         lines = apply(items, h, divs, trades) if items else []
         changed |= bool(items)
+        if items:
+            lines += fin_alert(divs, state)
         if bad:
             lines.append(HELP if not items else f"❓ 알림 {bad}건은 읽지 못했어요.")
         try:
