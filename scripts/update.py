@@ -20,7 +20,13 @@ cfg = yaml.safe_load((DATA / "holdings.yml").read_text(encoding="utf-8"))
 TAX = float(cfg.get("tax_rate", 0.15))
 FX = float(cfg.get("fx_krw", 1350))
 holdings = {h["ticker"]: h for h in cfg["holdings"]}
-tickers = sorted(set(holdings) | {h.get("reinvest", h["ticker"]) for h in holdings.values()})
+tickers = set(holdings) | {h.get("reinvest", h["ticker"]) for h in holdings.values()}
+# 연금저축·ISA 계좌의 국내 ETF도 함께 수집
+_acc = DATA / "accounts.yml"
+if _acc.exists():
+    for a in (yaml.safe_load(_acc.read_text(encoding="utf-8")) or {}).get("accounts", []):
+        tickers |= {h["ticker"] for h in a.get("holdings", [])}
+tickers = sorted(tickers)
 
 prev = json.loads(MARKET.read_text(encoding="utf-8")) if MARKET.exists() else {}
 prev_t = prev.get("tickers", {})

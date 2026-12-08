@@ -1,0 +1,25 @@
+# 연금저축·ISA 계좌 설정 (국내 상장 ETF, 원화)
+# 수량(shares)이 바뀌면 여기만 고치면 됩니다. 시세는 자동으로 받아옵니다 (티커 뒤 .KS = 한국거래소).
+
+birth_year: 1995            # 나이 계산용 (연금 수령 가능 시점 등)
+inflation: 0.025            # 물가상승률 — 목표를 '현재 가치'로 볼 때 사용
+goals_monthly_krw: [1000000, 3000000, 5000000]   # 목표 월 배당 (세후)
+other_financial_income_krw: 0   # 예금 이자 등 일반계좌의 연간 이자·배당(세전) — 금융소득종합과세 계산용
+
+accounts:
+  - id: pension
+    name: 연금저축
+    monthly_krw: 500000           # 월 납입액
+    tax_credit_rate: 0.165        # 세액공제율 (총급여 5,500만 원 이하 16.5%, 초과 13.2%)
+    tax_credit_limit_krw: 6000000 # 세액공제 대상 연 납입 한도
+    reinvest_tax_credit: true     # 연말정산 환급액을 다음 해 1월 이 계좌에 추가 납입
+    withdraw_age: 55              # 이 나이부터 연금 수령 가능 (그 전 현금흐름은 목표 계산에서 제외)
+    holdings:
+      # weight: 월 납입액 중 이 ETF에 넣는 비율, growth: 연 배당·주가 성장률 가정
+      - { ticker: 433330.KS, name: SOL 미국S&P500, shares: 0, weight: 1.0, growth: 0.07 }
+
+  - id: isa
+    name: ISA (서민형)
+    monthly_krw: 850000
+    holdings:
+      - { ticker: 446720.KS, name: SOL 미국배당다우존스, shares: 0, weight: 1.0, growth: 0.06 }
