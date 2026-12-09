@@ -1,10 +1,10 @@
 {
-  "updated": "2026-12-09T00:06+00:00",
+  "updated": "2026-12-09T07:44+00:00",
   "tickers": {
     "433330.KS": {
-      "price": 19820.0,
-      "prev_close": 19790.0,
-      "change_pct": 0.15,
+      "price": 19715.0,
+      "prev_close": 19820.0,
+      "change_pct": -0.53,
       "growth_5y": null,
       "freq": 12,
       "pay_months": [
@@ -44,9 +44,9 @@
       "name": "SOL S&P500"
     },
     "446720.KS": {
-      "price": 13510.0,
-      "prev_close": 13555.0,
-      "change_pct": -0.33,
+      "price": 13535.0,
+      "prev_close": 13510.0,
+      "change_pct": 0.19,
       "growth_5y": null,
       "freq": 12,
       "pay_months": [
