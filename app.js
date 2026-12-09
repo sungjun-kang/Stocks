@@ -229,7 +229,17 @@ function simulate(years = 40) {
   return out;
 }
 
-// 연도별 '쓸 수 있는' 월 현금흐름 (원): 연금은 수령 나이 전에는 제외, 전환 가정 시 잔고×분배율
+// 계좌에서 꺼내 쓸 때 세율: 연금저축은 나이별 연금소득세(연 1,500만 원 초과 시 16.5% 분리과세), 그 외는 withdraw_tax
+const PENSION_SEP_LIMIT = 15000000;
+function accTax(ac, annualKrw, age) {
+  if (ac.pension_tax) {
+    if (annualKrw > PENSION_SEP_LIMIT) return 0.165;
+    return age != null && age >= 80 ? 0.033 : age != null && age >= 70 ? 0.044 : 0.055;
+  }
+  return ac.withdraw_tax ?? 0;
+}
+
+// 연도별 '쓸 수 있는' 월 현금흐름 (원, 세후): 연금은 수령 나이 전에는 제외, 전환 가정 시 잔고×분배율
 function flows(r) {
   const y = r.m / 12, conv = $("in-conv")?.checked, cy = (+$("in-convy")?.value || 0) / 100;
   const age = ageAt(nowYear + y);
@@ -237,7 +247,8 @@ function flows(r) {
   let locked = 0;
   for (const ac of S.acc?.accounts || []) {
     const s = r.acc[ac.id]; if (!s) continue;
-    const flow = (conv ? Math.max(s.dist, s.value * cy) : s.dist) / 12;
+    const annual = conv ? Math.max(s.dist, s.value * cy) : s.dist;
+    const flow = (annual * (1 - accTax(ac, annual, age))) / 12;
     if (ac.withdraw_age && age != null && age < ac.withdraw_age) { parts[ac.id] = 0; locked += flow; }
     else parts[ac.id] = flow;
   }
@@ -279,7 +290,11 @@ function renderGoals() {
   const goals = S.acc?.goals_monthly_krw || [1e6, 3e6, 5e6], infl = S.acc?.inflation ?? 0.025;
   // 현재 = 지금 실제로 나오는 배당 (전환 가정·수령 제한 없이)
   const s0 = S.sim[0];
-  const cur = s0.dNet / 12 + Object.values(s0.acc).reduce((s, x) => s + x.dist / 12, 0);
+  const age0 = ageAt(nowYear);
+  const cur = s0.dNet / 12 + (S.acc?.accounts || []).reduce((s, a) => {
+    const d = s0.acc[a.id]?.dist || 0;
+    return s + (d * (1 - accTax(a, d, age0))) / 12;
+  }, 0);
   const eta = (g, real) => { for (const r of S.sim) { const y = r.m / 12; if (flows(r).total >= (real ? g * Math.pow(1 + infl, y) : g)) return y; } return null; };
   $("goal-current").innerHTML = `현재 월 배당 (세후) <b>${krw(cur)}</b>`;
   $("goals").innerHTML = goals.map((g) => {
@@ -292,7 +307,9 @@ function renderGoals() {
   const p = (S.acc?.accounts || []).find((a) => a.withdraw_age);
   $("goal-note").textContent = `미국주식 + 연금저축 + ISA 합산, 아래 예측 설정 기준. 현재가치 기준은 물가 ${(infl * 100).toFixed(1)}% 반영.`
     + (p ? ` ${p.name}은 ${p.withdraw_age}세(${S.acc.birth_year + p.withdraw_age}년)부터 수령 가능해 그 전에는 합계에서 뺍니다.` : "")
-    + ($("in-conv")?.checked ? " 계좌는 잔고를 배당 ETF로 전환했다고 가정합니다." : "");
+    + ($("in-conv")?.checked ? " 계좌는 잔고를 배당 ETF로 전환했다고 가정합니다." : "")
+    + ` 세금: 미국주식 배당은 원천징수 ${Math.round(tax() * 100)}%를 뗀 금액으로 재투자,`
+    + " 연금·ISA 계좌 안 분배금은 과세이연으로 전액 재투자하고 꺼내 쓸 때 연금소득세(5.5~3.3%, 연 1,500만 원 초과 16.5%)·ISA 9.9%를 뺍니다.";
 }
 
 // ── 금융소득종합과세 (일반계좌 이자·배당 세전 연 2천만 원) ─────────
