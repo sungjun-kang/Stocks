@@ -1,0 +1,78 @@
+// 배당봇 스케줄러 (Cloudflare Worker, Cron Trigger "* * * * *")
+// GitHub Actions의 정기 실행은 자주 밀리거나 빠지기 때문에, 실행 신호만 여기서 정확히 보냅니다.
+//
+// 1분마다:
+//   - Discord #배당기록 채널에 봇이 아직 반응하지 않은 메시지가 있으면
+//     즉시 👀(접수) 반응을 달고 GitHub의 discord-sync 워크플로우를 실행합니다.
+//     처리가 끝나면 GitHub 쪽에서 👀를 지우고 ✅/⚠️/❓ 반응과 결과 답글을 남깁니다.
+//   - 미국 장중(평일 13~21시 UTC)에는 17분·47분에, 장 마감 후에는 23:17 UTC에 시세 업데이트를 실행합니다.
+//
+// 필요한 설정 (Worker → Settings → Variables and Secrets):
+//   DISCORD_BOT_TOKEN  (Secret)  Discord 봇 토큰
+//   DISCORD_CHANNEL_ID (Secret)  #배당기록 채널 ID
+//   GITHUB_TOKEN       (Secret)  Fine-grained 토큰 — Stocks 저장소, Actions: Read and write
+//   GITHUB_REPO        (Text)    sungjun-kang/Stocks
+
+const DISCORD = "https://discord.com/api/v10";
+
+export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(tick(env, new Date(event.scheduledTime)));
+  },
+  // Worker 주소를 브라우저로 열면 작동 여부만 보여줍니다 (외부에서 실행시킬 수 없음).
+  async fetch() {
+    return new Response("배당봇 스케줄러 작동 중 ✅", { headers: { "content-type": "text/plain; charset=utf-8" } });
+  },
+};
+
+async function tick(env, now) {
+  const out = { time: now.toISOString(), discord: null, market: null };
+  try {
+    out.discord = await checkDiscord(env);
+  } catch (e) {
+    out.discord = "error: " + e.message;
+  }
+  const d = now.getUTCDay(), h = now.getUTCHours(), m = now.getUTCMinutes();
+  const weekday = d >= 1 && d <= 5;
+  const marketSlot = weekday && ((h >= 13 && h <= 21 && (m === 17 || m === 47)) || (h === 23 && m === 17));
+  if (marketSlot) {
+    try {
+      await dispatch(env, "update.yml");
+      out.market = "dispatched";
+    } catch (e) {
+      out.market = "error: " + e.message;
+    }
+  } else out.market = "not scheduled now";
+  console.log(JSON.stringify(out));
+  return out;
+}
+
+async function checkDiscord(env) {
+  const headers = { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "User-Agent": "DiscordBot (dividend-tracker, 1.0)" };
+  const r = await fetch(`${DISCORD}/channels/${env.DISCORD_CHANNEL_ID}/messages?limit=20`, { headers });
+  if (!r.ok) throw new Error(`Discord ${r.status}`);
+  const msgs = await r.json();
+  // 봇이 반응(👀/✅/⚠️/❓)을 단 적 없는, 사람이 쓴 메시지 = 아직 처리 안 된 메시지
+  const pending = msgs.filter((m) => !m.author?.bot && !(m.reactions || []).some((x) => x.me));
+  if (!pending.length) return "no new messages";
+  for (const m of pending) {
+    await fetch(`${DISCORD}/channels/${env.DISCORD_CHANNEL_ID}/messages/${m.id}/reactions/${encodeURIComponent("👀")}/@me`,
+      { method: "PUT", headers });
+  }
+  await dispatch(env, "discord-sync.yml");
+  return `${pending.length} new message(s) → 👀 + discord-sync dispatched`;
+}
+
+async function dispatch(env, workflow) {
+  const r = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/${workflow}/dispatches`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "dividend-tracker-worker",
+    },
+    body: JSON.stringify({ ref: "main" }),
+  });
+  if (r.status !== 204) throw new Error(`GitHub ${r.status} ${await r.text()}`);
+}

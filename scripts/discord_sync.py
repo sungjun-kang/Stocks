@@ -251,6 +251,12 @@ class Discord:
     def react(self, mid, emoji):
         self._req("PUT", f"/channels/{self.ch}/messages/{mid}/reactions/{urllib.parse.quote(emoji)}/@me")
 
+    def unreact(self, mid, emoji):
+        try:
+            self._req("DELETE", f"/channels/{self.ch}/messages/{mid}/reactions/{urllib.parse.quote(emoji)}/@me")
+        except RuntimeError:
+            pass  # 👀 가 없으면 무시
+
     def reply(self, mid, content):
         payload = {"content": content[:1990], "allowed_mentions": {"parse": []}}
         if mid:
@@ -335,6 +341,7 @@ def main():
         if bad:
             lines.append(HELP if not items else f"❓ 알림 {bad}건은 읽지 못했어요.")
         try:
+            dc.unreact(m["id"], "👀")
             dc.react(m["id"], "✅" if items and not bad else ("⚠️" if items else "❓"))
             if lines:
                 dc.reply(m["id"], "\n".join(lines))
