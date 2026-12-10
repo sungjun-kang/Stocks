@@ -19,3 +19,4 @@ date,ticker,amount,currency,reinvest_ticker,shares_bought,price_usd,memo
 2026-09-30,AVGO,203080,KRW,SCHD,,,증권사 내배당
 2026-10-12,MO,469316,KRW,MO,3,72.00,증권사 내배당
 2026-11-03,VZ,349142,KRW,VZ,,,증권사 내배당
+2026-12-11,MSFT,2.50,USD,MSFT,,,세전 2.94 세액 0.44
