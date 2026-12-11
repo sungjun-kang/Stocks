@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-11T18:17+00:00",
+  "updated": "2026-12-11T18:47+00:00",
   "tickers": {
     "433330.KS": {
       "price": 19295.0,
@@ -86,9 +86,9 @@
       "name": "SOL US Dividend Equity"
     },
     "AVGO": {
-      "price": 350.565,
+      "price": 350.81,
       "prev_close": 322.66,
-      "change_pct": 8.65,
+      "change_pct": 8.72,
       "growth_5y": 0.12633302989831052,
       "freq": 4,
       "pay_months": [
@@ -112,9 +112,9 @@
       "name": "Broadcom Inc."
     },
     "GOOGL": {
-      "price": 267.985,
+      "price": 267.95,
       "prev_close": 271.98,
-      "change_pct": -1.47,
+      "change_pct": -1.48,
       "growth_5y": null,
       "freq": 4,
       "pay_months": [
@@ -138,9 +138,9 @@
       "name": "Alphabet Inc."
     },
     "MO": {
-      "price": 76.44,
+      "price": 76.46,
       "prev_close": 77.32,
-      "change_pct": -1.14,
+      "change_pct": -1.11,
       "growth_5y": 0.04117296495987799,
       "freq": 4,
       "pay_months": [
@@ -164,9 +164,9 @@
       "name": "Altria Group, Inc."
     },
     "MSFT": {
-      "price": 441.57,
+      "price": 442.105,
       "prev_close": 441.6,
-      "change_pct": -0.01,
+      "change_pct": 0.11,
       "growth_5y": 0.10221553083716572,
       "freq": 4,
       "pay_months": [
@@ -216,9 +216,9 @@
       "name": "Schwab US Dividend Equity ETF"
     },
     "VZ": {
-      "price": 48.1599,
+      "price": 48.235,
       "prev_close": 48.01,
-      "change_pct": 0.31,
+      "change_pct": 0.47,
       "growth_5y": 0.01952198974825703,
       "freq": 4,
       "pay_months": [
