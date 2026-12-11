@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-11T14:17+00:00",
+  "updated": "2026-12-11T14:47+00:00",
   "tickers": {
     "433330.KS": {
       "price": 19295.0,
@@ -86,9 +86,9 @@
       "name": "SOL US Dividend Equity"
     },
     "AVGO": {
-      "price": 322.66,
-      "prev_close": 316.37,
-      "change_pct": 1.99,
+      "price": 333.07,
+      "prev_close": 322.66,
+      "change_pct": 3.23,
       "growth_5y": 0.12633302989831052,
       "freq": 4,
       "pay_months": [
@@ -112,9 +112,9 @@
       "name": "Broadcom Inc."
     },
     "GOOGL": {
-      "price": 271.98,
-      "prev_close": 282.54,
-      "change_pct": -3.74,
+      "price": 264.6,
+      "prev_close": 271.98,
+      "change_pct": -2.71,
       "growth_5y": null,
       "freq": 4,
       "pay_months": [
@@ -138,9 +138,9 @@
       "name": "Alphabet Inc."
     },
     "MO": {
-      "price": 77.32,
-      "prev_close": 78.56,
-      "change_pct": -1.58,
+      "price": 77.39,
+      "prev_close": 77.32,
+      "change_pct": 0.09,
       "growth_5y": 0.04117296495987799,
       "freq": 4,
       "pay_months": [
@@ -164,9 +164,9 @@
       "name": "Altria Group, Inc."
     },
     "MSFT": {
-      "price": 441.6,
-      "prev_close": 457.89,
-      "change_pct": -3.56,
+      "price": 437.23,
+      "prev_close": 441.6,
+      "change_pct": -0.99,
       "growth_5y": 0.10221553083716572,
       "freq": 4,
       "pay_months": [
@@ -190,9 +190,9 @@
       "name": "Microsoft Corporation"
     },
     "SCHD": {
-      "price": 34.35,
-      "prev_close": 35.18,
-      "change_pct": -2.36,
+      "price": 34.185,
+      "prev_close": 34.35,
+      "change_pct": -0.48,
       "growth_5y": 0.09133283157383043,
       "freq": 4,
       "pay_months": [
@@ -216,9 +216,9 @@
       "name": "Schwab US Dividend Equity ETF"
     },
     "VZ": {
-      "price": 48.01,
-      "prev_close": 48.4,
-      "change_pct": -0.81,
+      "price": 48.24,
+      "prev_close": 48.01,
+      "change_pct": 0.48,
       "growth_5y": 0.01952198974825703,
       "freq": 4,
       "pay_months": [
