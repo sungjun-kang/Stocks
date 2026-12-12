@@ -1,0 +1,38 @@
+name: save-assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      deposits:
+        description: "예금·적금 목록 (JSON 배열) — 사이트의 💾 저장 버튼이 보냅니다"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-write
+  cancel-in-progress: false
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - name: Save deposits
+        env:
+          DEPOSITS: ${{ inputs.deposits }}
+        run: python scripts/save_assets.py "$DEPOSITS"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/assets.yml
+          git diff --staged --quiet && exit 0
+          git commit -m "chore: update deposits from site"
+          git pull --rebase origin main && git push

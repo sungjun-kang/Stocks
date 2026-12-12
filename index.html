@@ -64,9 +64,20 @@
   <div id="asset-mix" class="asset-mix"></div>
   <div id="infl-cards" class="infl-cards"></div>
   <p id="infl-note" class="muted"></p>
-  <h3>예금 · 현금 <a class="muted small" href="https://github.com/sungjun-kang/Stocks/edit/main/data/assets.yml" target="_blank" rel="noopener">✏️ 수정</a></h3>
-  <div class="scroll"><table id="dep-table"></table></div>
-  <p class="muted">실질 금리 = 세후 금리 − 물가상승률. 빨간색이면 그 예금은 물가를 못 따라가 실제 가치가 줄고 있어요.</p>
+  <h3>예금 · 적금 · 현금</h3>
+  <div class="scroll"><table id="dep-table" class="edit"></table></div>
+  <div class="dep-bar">
+    <button id="dep-add" type="button">＋ 예금/현금</button>
+    <button id="dep-add-sav" type="button">＋ 적금</button>
+    <span id="dep-total" class="muted"></span>
+    <span class="spacer"></span>
+    <span id="dep-status" class="muted"></span>
+    <button id="dep-undo" type="button" title="저장 안 한 변경 취소">되돌리기</button>
+    <button id="dep-save" type="button" class="primary">💾 저장</button>
+  </div>
+  <p class="muted">칸을 고치면 이 기기에 바로 반영되고, 💾 저장을 누르면 모든 기기에 저장돼요(시세 업데이트와 같은 GitHub 토큰 사용).
+    적금은 월 납입액·가입일·만기일·연 이자율을 넣으면 납입 회차와 만기 예상 수령액(단리, 이자소득세 15.4% 차감)을 계산해요. 현재 잔액을 비워두면 납입 회차로 자동 계산해요.
+    실질 금리 = 세후 금리 − 물가상승률 (빨간색이면 물가를 못 따라가는 중).</p>
 </section>
 
 <section>
