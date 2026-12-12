@@ -142,6 +142,18 @@ class Holdings:
         m = re.search(r"\{\s*ticker:\s*" + re.escape(t) + r"\s*,[^}]*reinvest:\s*([A-Z0-9.\-]+)", self.text)
         return m[1] if m else t
 
+    def avg_cost(self, t):
+        m = re.search(r"\{\s*ticker:\s*" + re.escape(t) + r"\s*,[^}]*avg_cost:\s*([\d.]+)", self.text)
+        return float(m[1]) if m else None
+
+    def set_avg_cost(self, t, value):
+        v = f"{value:.4f}".rstrip("0").rstrip(".")
+        pat = re.compile(r"(\{\s*ticker:\s*" + re.escape(t) + r"\s*,[^}]*avg_cost:\s*)([\d.]+)")
+        if pat.search(self.text):
+            self.text = pat.sub(lambda m: m[1] + v, self.text, count=1)
+        else:  # avg_cost 칸이 없으면 shares 뒤에 추가
+            self.text = self._pat(t).sub(lambda m: m[0] + f", avg_cost: {v}", self.text, count=1)
+
     def add(self, t, delta):
         cur = self.shares(t)
         if cur is None:
@@ -189,11 +201,18 @@ def apply(items, h, divs, trades):
                 out.append(f"📦 {t} 주식배당 {fmt_qty(it['stock_qty'])}주 · {fmt_qty(before)}→{fmt_qty(after)}주")
         else:
             sign = 1 if it["side"] == "매수" else -1
+            old_avg = h.avg_cost(t)
             before, after = h.add(t, sign * it["qty"])
+            avg_txt = ""
+            if sign > 0 and it["price"]:
+                # 이동평균: (기존 평단 × 기존 수량 + 체결가 × 체결 수량) / 새 수량
+                new_avg = ((old_avg or it["price"]) * before + it["price"] * it["qty"]) / after if after else it["price"]
+                h.set_avg_cost(t, new_avg)
+                avg_txt = f" · 평단 ${old_avg or 0:,.2f}→**${new_avg:,.2f}**" if old_avg else f" · 평단 ${new_avg:,.2f}"
             trades.append({"date": d, "ticker": t, "side": it["side"], "qty": fmt_qty(it["qty"]),
                            "price": f"{it['price']:.4f}".rstrip("0").rstrip("."), "currency": it["currency"], "memo": ""})
             msg = (f"{'🟢' if sign > 0 else '🔴'} {t} {it['side']} {fmt_qty(it['qty'])}주 @ {it['price']:,.2f} {it['currency']}"
-                   f" ({d}) · 보유 {fmt_qty(before)}→**{fmt_qty(after)}주**")
+                   f" ({d}) · 보유 {fmt_qty(before)}→**{fmt_qty(after)}주**{avg_txt}")
             # 매수면 최근 10일 안의, 이 종목으로 재투자 예정인 배당 기록에 재매수 수량을 연결
             if sign > 0:
                 cands = [r for r in divs if r["reinvest_ticker"] == t and not r["shares_bought"] and

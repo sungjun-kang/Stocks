@@ -93,20 +93,26 @@ function renderAll() {
 }
 
 function renderSummary() {
-  let value = 0, annual = 0;
+  let value = 0, annual = 0, cost = 0, costValue = 0;
   const rows = S.cfg.holdings.map((h) => {
     const d = mk(h.ticker), v = h.shares * (d.price || 0), a = h.shares * (d.dps_forward || 0) * (1 - tax());
     value += v; annual += a;
+    const c = h.avg_cost ? h.shares * h.avg_cost : null, pl = c != null ? v - c : null;
+    if (c != null) { cost += c; costValue += v; }
+    const plCls = pl == null ? "" : pl > 0 ? "up" : pl < 0 ? "down" : "";
+    const plCell = pl == null ? `<td>-</td><td>-</td>` :
+      `<td class="${plCls}">${pl > 0 ? "+" : pl < 0 ? "-" : ""}${usd(Math.abs(pl))}</td><td class="${plCls}">${pl > 0 ? "+" : ""}${((pl / c) * 100).toFixed(2)}%</td>`;
     return `<tr><td><b>${h.ticker}</b> <span class="muted">${d.name || ""}</span></td><td>${h.shares}</td>
-      <td>${usd(d.price || 0)}</td><td class="${(d.change_pct || 0) > 0 ? "up" : (d.change_pct || 0) < 0 ? "down" : ""}">${d.change_pct == null ? "-" : (d.change_pct > 0 ? "+" : "") + d.change_pct.toFixed(2) + "%"}</td><td>${krw(v * fx())}</td><td>${usd(d.dps_forward || 0)}</td>
+      <td>${h.avg_cost ? usd(+h.avg_cost) : "-"}</td><td>${usd(d.price || 0)}</td><td class="${(d.change_pct || 0) > 0 ? "up" : (d.change_pct || 0) < 0 ? "down" : ""}">${d.change_pct == null ? "-" : (d.change_pct > 0 ? "+" : "") + d.change_pct.toFixed(2) + "%"}</td><td>${krw(v * fx())}</td>${plCell}<td>${h.avg_cost && d.dps_forward ? pct(d.dps_forward / h.avg_cost) : "-"}</td><td>${usd(d.dps_forward || 0)}</td>
       <td>${d.price ? pct((d.dps_forward || 0) / d.price) : "-"}</td><td>${krw(a * fx())}</td>
       <td>${payMonths(h.ticker).join("·")}월</td><td>${pct(d.growth_5y)}</td><td>${h.reinvest || h.ticker}</td>
       <td>${d.next_pay || d.next_ex || "-"}</td></tr>`;
   });
-  $("holdings").innerHTML = `<tr><th>종목</th><th>수량</th><th>주가</th><th>일간</th><th>평가액</th><th>주당 연배당</th><th>배당률</th>
+  $("holdings").innerHTML = `<tr><th>종목</th><th>수량</th><th>평단</th><th>주가</th><th>일간</th><th>평가액</th><th>평가손익</th><th>수익률</th><th title="평단 기준 배당률">YOC</th><th>주당 연배당</th><th>배당률</th>
     <th>연배당(세후)</th><th>지급월*</th><th>5년 배당성장</th><th>재투자</th><th>다음 지급/배당락</th></tr>` + rows.join("");
   $("k-value").textContent = krw(value * fx());
-  $("k-value-usd").textContent = usd(value);
+  const tpl = costValue - cost;
+  $("k-value-usd").innerHTML = usd(value) + (cost ? ` · 손익 <span class="${tpl >= 0 ? "up" : "down"}">${tpl >= 0 ? "+" : "-"}${usd(Math.abs(tpl))} (${tpl >= 0 ? "+" : ""}${((tpl / cost) * 100).toFixed(2)}%)</span>` : "");
   $("k-annual").textContent = krw(annual * fx());
   $("k-annual-usd").textContent = usd(annual);
   $("k-monthly").textContent = krw((annual * fx()) / 12);
