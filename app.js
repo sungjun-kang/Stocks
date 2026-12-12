@@ -114,6 +114,7 @@ function renderSummary() {
   });
   $("holdings").innerHTML = `<tr><th>종목</th><th>수량</th><th>평단</th><th>주가</th><th>일간</th><th>평가액</th><th>평가손익</th><th>수익률</th><th title="평단 기준 배당률">YOC</th><th>주당 연배당</th><th>배당률</th>
     <th>연배당(세후)</th><th>지급월*</th><th>5년 배당성장</th><th>재투자</th><th>다음 지급/배당락</th></tr>` + rows.join("");
+  S.usValueKrw = value * fx();
   $("k-value").textContent = krw(value * fx());
   const tpl = costValue - cost;
   $("k-value-usd").innerHTML = usd(value) + (cost ? ` · 손익 <span class="${tpl >= 0 ? "up" : "down"}">${tpl >= 0 ? "+" : "-"}${usd(Math.abs(tpl))} (${tpl >= 0 ? "+" : ""}${((tpl / cost) * 100).toFixed(2)}%)</span>` : "");
@@ -546,27 +547,43 @@ function renderAssets() {
   if (S.depKeepTable) updateDepTotals(); else renderDepTable(cpi);
   depStatus();
 
-  // 자산 구성
-  $("asset-mix").innerHTML = [["미국주식", usV], ["연금·ISA", accV], ["예금·현금", depV]].map(([n, v], i) =>
-    `<div><span class="dot" style="background:${COLORS[i]}"></span>${n} <b>${krw(v)}</b> <span class="muted">${total ? ((v / total) * 100).toFixed(1) : 0}%</span></div>`).join("")
-    + `<div>총자산 <b>${krw(total)}</b></div>`;
+  // 상단 카드: 총 자산 = 주식(미국 + 연금·ISA) + 현금(예금·적금·비상금)
+  const stockV = usV + accV;
+  $("k-total").textContent = krw(total);
+  $("k-total-sub").innerHTML = `주식 ${krw(stockV)} (${total ? ((stockV / total) * 100).toFixed(0) : 0}%) · 현금 ${krw(depV)} (${total ? ((depV / total) * 100).toFixed(0) : 0}%)`;
+  $("k-value").textContent = krw(stockV);
 
-  const card = (title, val, bench, benchLabel, desc) => {
+  // 자산 구성
+  $("asset-mix").innerHTML = [["미국주식", usV], ["연금·ISA", accV], ["현금 (예금·적금·비상금)", depV]].map(([n, v], i) =>
+    `<div><span class="dot" style="background:${COLORS[i]}"></span>${n} <b>${krw(v)}</b> <span class="muted">${total ? ((v / total) * 100).toFixed(1) : 0}%</span></div>`).join("")
+    + `<div>총 자산 <b>${krw(total)}</b></div>`;
+
+  const sign = (x) => (x >= 0 ? "+" : "");
+  const vs = (val, bench, label) => {
     const ok = val >= bench;
-    return `<div class="infl-card ${ok ? "pass" : "fail"}"><div class="muted">${title}</div>
-      <div class="infl-val">${(val * 100).toFixed(2)}% <span>${ok ? "✅" : "❌"}</span></div>
-      <div class="muted">${benchLabel} ${(bench * 100).toFixed(2)}% ${ok ? "이상" : "미만"} (${val - bench >= 0 ? "+" : ""}${((val - bench) * 100).toFixed(2)}%p)</div>
+    return `<div class="vs ${ok ? "ok" : "danger"}">${ok ? "✅" : "❌"} ${label} ${(bench * 100).toFixed(2)}% ${ok ? "이상" : "미만"} <span class="muted">(${sign(val - bench)}${((val - bench) * 100).toFixed(2)}%p)</span></div>`;
+  };
+  const card = (title, val, checks, desc) => {
+    const pass = checks.every(([b]) => val >= b);
+    return `<div class="infl-card ${pass ? "pass" : "fail"}"><div class="muted">${title}</div>
+      <div class="infl-val">${(val * 100).toFixed(2)}%</div>
+      ${checks.map(([b, l]) => vs(val, b, l)).join("")}
       <div class="infl-desc">${desc}</div></div>`;
   };
+  const cashRate = depV ? sum((p) => p.cash, parts.filter((p) => p.cat === "dep")) / depV : 0;
   $("infl-cards").innerHTML =
-    card("배당 성장률", divGrowth, cpi, "물가상승률",
-      "배당금이 매년 늘어나는 속도예요. 물가보다 빠르면 배당의 <b>구매력이 커져요</b>.")
-    + card("현금흐름 수익률", cashYield, cpi, "물가상승률",
-      `총자산 대비 1년에 들어오는 세후 배당·이자(${krw(cash)})예요. 물가보다 높으면 <b>원금을 안 쓰고도 물가만큼 쓸 수 있어요</b>.`)
-    + card("기대 총수익률", expTotal, target, "기준금리+2%p",
-      "현금흐름 + 배당 성장(주가가 배당만큼 오른다고 가정)이에요. 기준금리+2%p를 넘어야 <b>돈이 풀리는 속도를 따라잡아요</b>.");
+    card("총 자산 기대 수익률", expTotal, [[target, "기준금리+2%p"], [cpi, "물가상승률"]],
+      `총 자산 ${krw(total)}이 1년에 약 <b>${krw(total * expTotal)}</b> 늘어날 것으로 예상돼요.
+       기준금리+2%p를 지키려면 <b>${krw(total * target)}</b>, 물가만 따라가려면 ${krw(total * cpi)}가 필요해요.`)
+    + card("총 자산 현금흐름 수익률", cashYield, [[cpi, "물가상승률"]],
+      `1년에 들어오는 세후 배당·이자 <b>${krw(cash)}</b> ÷ 총 자산이에요. 물가보다 높으면 원금을 안 쓰고도 물가만큼 쓸 수 있어요.`)
+    + card("배당 성장률", divGrowth, [[cpi, "물가상승률"]],
+      "배당금이 매년 늘어나는 속도예요. 물가보다 빠르면 배당의 <b>구매력이 커져요</b>.");
+  $("infl-sub").innerHTML = depV ? `현금 ${krw(depV)}의 세후 수익률은 <b>${pct(cashRate)}</b> — 물가 대비
+    <span class="${cashRate >= cpi ? "ok" : "danger"}">${sign(cashRate - cpi)}${((cashRate - cpi) * 100).toFixed(2)}%p</span>
+    (현금 비중이 커질수록 총 자산 수익률이 낮아져요)` : "";
   $("infl-note").textContent = `기준값: 기준금리 ${(bm.base_rate * 100).toFixed(2)}%, 소비자물가 ${(cpi * 100).toFixed(1)}% (${ymd(bm.updated) || "-"} 기준, data/assets.yml). `
-    + "배당 성장률은 아래 '종목별 연 배당성장률' 설정을 배당금 비중으로 가중 평균했어요. 예금 이자는 15.4% 세후."
+    + "총 자산 = 주식(미국주식 + 연금·ISA) + 현금(예금·적금·비상금). 기대 수익률은 세후 배당·이자 + 배당 성장(주가가 배당만큼 오른다고 가정), 현금은 이자만. 배당 성장률은 '종목별 연 배당성장률' 설정의 배당금 가중 평균."
     + (depV ? "" : " 예금이 0원이라 주식만 기준으로 계산됐어요.");
 }
 
@@ -636,6 +653,7 @@ function renderRecords() {
   const krwOnly = rec.filter((r) => r.currency === "KRW").reduce((s, r) => s + r.amount, 0);
   const usdOnly = rec.filter((r) => r.currency === "USD").reduce((s, r) => s + r.amount, 0);
   $("k-received").textContent = krw(totalKrw);
+  if ($("records-sum")) $("records-sum").textContent = `${rec.length}건 · ${krw(totalKrw)} (펼치기 ▾)`;
   $("k-received-n").textContent = `${rec.length}건` + (krwOnly ? ` · 원화 ${krw(krwOnly)}` : "") + (usdOnly ? ` · 달러 ${usd(usdOnly)}` : "");
   $("records").innerHTML = rec.length
     ? `<tr><th>날짜</th><th>종목</th><th>받은 금액</th><th>원화 환산</th><th>적용 환율</th><th>재매수</th><th>수량</th><th>매수가</th><th>메모</th></tr>` +

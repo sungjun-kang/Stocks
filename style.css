@@ -82,3 +82,12 @@ button.del{border:1px solid #fca5a5;color:#dc2626;background:transparent;padding
 button.del:hover{background:#fee2e2}
 .w-date{width:115px!important;text-align:center}
 input.bad{border-color:#dc2626!important;background:#fee2e2!important}
+.kpi label .muted{font-size:11px;margin-left:4px}
+.kpi-total{border-color:var(--accent)}
+.vs{font-size:13px;margin:2px 0}
+details>summary{cursor:pointer;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary h2{margin:0;display:inline}
+details[open]>summary h2 #records-sum{display:none}
+details[open]>summary{margin-bottom:10px}
+details>summary:hover h2{color:var(--accent)}

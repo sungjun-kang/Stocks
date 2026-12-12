@@ -41,7 +41,8 @@
 <div id="notice" class="notice" hidden></div>
 
 <section class="kpis">
-  <div class="kpi"><label>평가액</label><b id="k-value">-</b><small id="k-value-usd"></small></div>
+  <div class="kpi kpi-total"><label>총 자산 <span class="muted">주식 + 현금</span></label><b id="k-total">-</b><small id="k-total-sub"></small></div>
+  <div class="kpi"><label>주식 평가액 <span class="muted">미국주식 + 연금·ISA</span></label><b id="k-value">-</b><small id="k-value-usd"></small></div>
   <div class="kpi"><label>연 예상 배당 (세후)</label><b id="k-annual">-</b><small id="k-annual-usd"></small></div>
   <div class="kpi"><label>월 평균 배당 (세후)</label><b id="k-monthly">-</b><small id="k-yield"></small></div>
   <div class="kpi"><label>누적 수령 배당</label><b id="k-received">-</b><small id="k-received-n"></small></div>
@@ -63,9 +64,10 @@
 </section>
 
 <section id="assets-section">
-  <h2>💰 자산 현황 · 물가 방어 <span class="muted">내 자산이 물가와 기준금리+2%p를 따라잡는지</span></h2>
+  <h2>💰 자산 현황 · 물가 방어 <span class="muted">총 자산이 물가와 기준금리+2%p를 따라잡는지</span></h2>
   <div id="asset-mix" class="asset-mix"></div>
   <div id="infl-cards" class="infl-cards"></div>
+  <p id="infl-sub"></p>
   <p id="infl-note" class="muted"></p>
   <h3>예금 · 적금 · 현금</h3>
   <div class="scroll"><table id="dep-table" class="edit"></table></div>
@@ -133,9 +135,11 @@
 </section>
 
 <section>
-  <h2>배당 기록</h2>
+  <details id="records-box">
+  <summary><h2>배당 기록 <span id="records-sum" class="muted"></span></h2></summary>
   <p class="muted">기록 추가는 <a id="edit-link" href="#">data/dividends.csv</a> 편집 (형식: 날짜,종목,금액,통화(KRW/USD),재매수종목,매수수량,매수가USD,메모 · 달러 수령분은 수령일 환율로 원화 환산)</p>
   <div class="scroll"><table id="records"></table></div>
+  </details>
 </section>
 
 <footer class="muted">예측은 가정에 기반한 추정치이며 실제 결과와 다를 수 있습니다.</footer>
