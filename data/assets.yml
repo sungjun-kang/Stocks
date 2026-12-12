@@ -1,16 +1,16 @@
 # 예금·적금·현금 등 주식 외 자산 (원화)
-# GitHub에서 이 파일을 열고 연필(✏️) 아이콘으로 수정하면 사이트에 반영됩니다.
+# 사이트의 '예금 · 적금 · 현금' 표에서 수정하고 💾 저장을 누르면 이 파일이 자동으로 바뀝니다.
 
 # 물가 방어 기준값 — 발표가 바뀌면 숫자와 날짜만 고쳐주세요
 benchmark:
-  base_rate: 0.0325     # 한국은행 기준금리 (2026-11-26 3.00% → 3.25% 인상)
-  cpi: 0.027            # 소비자물가 상승률 (2026년 11월, 전년동월비)
-  spread: 0.02          # 목표 = 기준금리 + 2%p (자산이 실질 구매력을 지키는 최소 수익률)
+  base_rate: 0.0325     # 한국은행 기준금리
+  cpi: 0.027            # 소비자물가 상승률 (전년동월비)
+  spread: 0.02          # 목표 = 기준금리 + 2%p
   updated: 2026-12-12
 
+# type: 예금/적금/CMA/파킹통장/현금/기타, amount_krw: 현재 잔액, rate: 연 이자율(세전)
+# 적금: monthly_krw 월 납입액, start 가입일, maturity 만기일
 deposits:
-  # name: 이름, type: 예금/적금/CMA/파킹통장/현금 등, amount_krw: 현재 금액(원)
-  # rate: 연 이자율(세전), maturity: 만기일(없으면 생략), tax_free: 비과세면 true (기본: 이자소득세 15.4%)
-  - { name: 정기예금, type: 예금, amount_krw: 0, rate: 0.030, maturity: 2027-06-30 }
-  - { name: 파킹통장, type: 파킹통장, amount_krw: 0, rate: 0.020 }
-  - { name: 비상금, type: 현금, amount_krw: 0, rate: 0 }
+  - { name: 정기예금, type: 예금, amount_krw: 0, rate: 0.03, maturity: 2027-06-30 }
+  - { name: 파킹통장, type: 파킹통장, amount_krw: 0, rate: 0.02 }
+  - { name: 비상금, type: 현금, amount_krw: 0, rate: 0.0 }
