@@ -13,4 +13,4 @@ benchmark:
 deposits:
   - { name: 정기예금, type: 예금, amount_krw: 0, rate: 0.03, maturity: 2027-06-30 }
   - { name: 파킹통장, type: 파킹통장, amount_krw: 0, rate: 0.02 }
-  - { name: 비상금, type: 현금, amount_krw: 0, rate: 0.0 }
+  - { name: 비상금, type: 현금, amount_krw: 4600000, rate: 0.0 }
