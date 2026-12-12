@@ -55,8 +55,18 @@
     <h2>🧾 금융소득종합과세 (연 2,000만 원)</h2>
     <div id="fin"></div>
     <p class="muted">일반계좌의 이자·배당(세전) 합계가 연 2,000만 원을 넘으면 초과분이 다른 소득과 합산 과세되고, 은퇴 후 건강보험료에도 반영됩니다.
-      연금저축·ISA 안의 분배금은 포함되지 않습니다. 달러 배당은 지급일 환율로 환산하며, 예금 이자 등은 data/accounts.yml 의 other_financial_income_krw 에 적어주세요.</p>
+      연금저축·ISA 안의 분배금은 포함되지 않습니다. 예금 이자(data/assets.yml)는 자동으로 합산됩니다. 달러 배당은 지급일 환율로 환산하며, 예금 이자 등은 data/accounts.yml 의 other_financial_income_krw 에 적어주세요.</p>
   </div>
+</section>
+
+<section id="assets-section">
+  <h2>💰 자산 현황 · 물가 방어 <span class="muted">내 자산이 물가와 기준금리+2%p를 따라잡는지</span></h2>
+  <div id="asset-mix" class="asset-mix"></div>
+  <div id="infl-cards" class="infl-cards"></div>
+  <p id="infl-note" class="muted"></p>
+  <h3>예금 · 현금 <a class="muted small" href="https://github.com/sungjun-kang/Stocks/edit/main/data/assets.yml" target="_blank" rel="noopener">✏️ 수정</a></h3>
+  <div class="scroll"><table id="dep-table"></table></div>
+  <p class="muted">실질 금리 = 세후 금리 − 물가상승률. 빨간색이면 그 예금은 물가를 못 따라가 실제 가치가 줄고 있어요.</p>
 </section>
 
 <section>

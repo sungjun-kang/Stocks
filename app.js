@@ -2,7 +2,7 @@
 Chart.defaults.maintainAspectRatio = false;
 const GROWTH_CAP = 0.10, GROWTH_FLOOR = -0.05, GROWTH_DEFAULT = 0.03;
 const COLORS = ["#2563eb", "#16a34a", "#d97706", "#9333ea", "#dc2626", "#0891b2", "#65a30d", "#db2777"];
-const S = { cfg: null, acc: null, sim: null, market: null, records: [], fxRates: {}, fxKeys: [], growth: {}, charts: {} };
+const S = { cfg: null, acc: null, assets: null, sim: null, market: null, records: [], fxRates: {}, fxKeys: [], growth: {}, charts: {} };
 
 const $ = (id) => document.getElementById(id);
 const krw = (v) => "₩" + Math.round(v).toLocaleString("ko-KR");
@@ -29,6 +29,7 @@ function parseCSV(text) {
 async function init() {
   S.cfg = jsyaml.load(await load("data/holdings.yml"));
   try { S.acc = jsyaml.load(await load("data/accounts.yml")); } catch { S.acc = null; }
+  try { S.assets = jsyaml.load(await load("data/assets.yml")); } catch { S.assets = null; }
   try { S.records = parseCSV(await load("data/dividends.csv")); } catch { S.records = []; }
   try { S.market = JSON.parse(await load("data/market.json")); } catch { S.market = null; }
   try { S.fxRates = JSON.parse(await load("data/fx.json")); S.fxKeys = Object.keys(S.fxRates).sort(); } catch { S.fxRates = {}; S.fxKeys = []; }
@@ -90,6 +91,7 @@ function renderAll() {
   renderGoals();
   renderRecords();
   renderFinTax();
+  renderAssets();
 }
 
 function renderSummary() {
@@ -316,6 +318,73 @@ function renderGoals() {
     + " 연금·ISA 계좌 안 분배금은 과세이연으로 전액 재투자하고 꺼내 쓸 때 연금소득세(5.5~3.3%, 연 1,500만 원 초과 16.5%)·ISA 9.9%를 뺍니다.";
 }
 
+// ── 자산 현황 · 물가 방어 (기준금리 + 2%p) ───────────────────
+const INTEREST_TAX = 0.154;
+const ymd = (v) => (v instanceof Date ? v.toISOString().slice(0, 10) : v);
+const depNetRate = (d) => (+d.rate || 0) * (d.tax_free ? 1 : 1 - INTEREST_TAX);
+const depositInterestGross = () => (S.assets?.deposits || []).filter((d) => !d.tax_free)
+  .reduce((s, d) => s + (+d.amount_krw || 0) * (+d.rate || 0), 0);
+
+function renderAssets() {
+  const sec = $("assets-section");
+  if (!S.assets || !S.market) { sec.hidden = true; return; }
+  const F = fx(), T = tax();
+  const bm = S.assets.benchmark || {}, cpi = +bm.cpi || 0, target = (+bm.base_rate || 0) + +(bm.spread ?? 0.02);
+  // 자산별: 금액, 세후 현금흐름, 성장률
+  const parts = [];
+  for (const h of S.cfg.holdings) {
+    const d = mk(h.ticker), v = h.shares * (d.price || 0) * F;
+    if (v) parts.push({ cat: 'us', v, cash: h.shares * (d.dps_forward || 0) * (1 - T) * F, g: S.growth[h.ticker] ?? 0, div: true });
+  }
+  for (const a of S.acc?.accounts || []) for (const h of a.holdings) {
+    const v = (+h.shares || 0) * (mk(h.ticker).price || 0);
+    if (v) parts.push({ cat: 'acc', v, cash: (+h.shares || 0) * dpsOf(h.ticker), g: S.growth[h.ticker] ?? 0, div: true });
+  }
+  const deps = S.assets.deposits || [];
+  for (const d of deps) { const v = +d.amount_krw || 0; if (v) parts.push({ cat: 'dep', v, cash: v * depNetRate(d), g: 0, div: false }); }
+  const sum = (f, xs = parts) => xs.reduce((s, p) => s + f(p), 0);
+  const total = sum((p) => p.v), cash = sum((p) => p.cash);
+  const divs = parts.filter((p) => p.div), divCash = sum((p) => p.cash, divs);
+  const byCat = (c) => sum((p) => p.v, parts.filter((p) => p.cat === c));
+  const usV = byCat("us"), accV = byCat("acc"), depV = byCat("dep");
+  const cashYield = total ? cash / total : 0;
+  const divGrowth = divCash ? sum((p) => p.cash * p.g, divs) / divCash : 0;
+  const expTotal = total ? sum((p) => p.cash + p.v * p.g) / total : 0;  // 현금흐름 + 성장 (주가는 배당과 같은 속도로 오른다고 가정)
+
+  // 예금 표
+  $("dep-table").innerHTML = `<tr><th>이름</th><th>유형</th><th>금액</th><th>금리 (세전)</th><th>세후 금리</th><th>실질 금리</th><th>연 이자 (세후)</th><th>만기</th></tr>`
+    + (deps.length ? deps.map((d) => {
+      const nr = depNetRate(d), real = nr - cpi;
+      return `<tr><td>${esc(d.name)}</td><td>${esc(d.type || "")}</td><td>${krw(+d.amount_krw || 0)}</td><td>${pct(+d.rate || 0)}</td>
+        <td>${pct(nr)}${d.tax_free ? ' <span class="muted">비과세</span>' : ""}</td>
+        <td class="${real >= 0 ? "ok" : "danger"}">${real >= 0 ? "+" : ""}${(real * 100).toFixed(2)}%p</td>
+        <td>${krw((+d.amount_krw || 0) * nr)}</td><td>${esc(ymd(d.maturity) || "-")}</td></tr>`;
+    }).join("") : `<tr><td class="muted">data/assets.yml 에 예금을 추가하세요.</td></tr>`);
+
+  // 자산 구성
+  $("asset-mix").innerHTML = [["미국주식", usV], ["연금·ISA", accV], ["예금·현금", depV]].map(([n, v], i) =>
+    `<div><span class="dot" style="background:${COLORS[i]}"></span>${n} <b>${krw(v)}</b> <span class="muted">${total ? ((v / total) * 100).toFixed(1) : 0}%</span></div>`).join("")
+    + `<div>총자산 <b>${krw(total)}</b></div>`;
+
+  const card = (title, val, bench, benchLabel, desc) => {
+    const ok = val >= bench;
+    return `<div class="infl-card ${ok ? "pass" : "fail"}"><div class="muted">${title}</div>
+      <div class="infl-val">${(val * 100).toFixed(2)}% <span>${ok ? "✅" : "❌"}</span></div>
+      <div class="muted">${benchLabel} ${(bench * 100).toFixed(2)}% ${ok ? "이상" : "미만"} (${val - bench >= 0 ? "+" : ""}${((val - bench) * 100).toFixed(2)}%p)</div>
+      <div class="infl-desc">${desc}</div></div>`;
+  };
+  $("infl-cards").innerHTML =
+    card("배당 성장률", divGrowth, cpi, "물가상승률",
+      "배당금이 매년 늘어나는 속도예요. 물가보다 빠르면 배당의 <b>구매력이 커져요</b>.")
+    + card("현금흐름 수익률", cashYield, cpi, "물가상승률",
+      `총자산 대비 1년에 들어오는 세후 배당·이자(${krw(cash)})예요. 물가보다 높으면 <b>원금을 안 쓰고도 물가만큼 쓸 수 있어요</b>.`)
+    + card("기대 총수익률", expTotal, target, "기준금리+2%p",
+      "현금흐름 + 배당 성장(주가가 배당만큼 오른다고 가정)이에요. 기준금리+2%p를 넘어야 <b>돈이 풀리는 속도를 따라잡아요</b>.");
+  $("infl-note").textContent = `기준값: 기준금리 ${(bm.base_rate * 100).toFixed(2)}%, 소비자물가 ${(cpi * 100).toFixed(1)}% (${ymd(bm.updated) || "-"} 기준, data/assets.yml). `
+    + "배당 성장률은 아래 '종목별 연 배당성장률' 설정을 배당금 비중으로 가중 평균했어요. 예금 이자는 15.4% 세후."
+    + (depV ? "" : " 예금이 0원이라 주식만 기준으로 계산됐어요.");
+}
+
 // ── 금융소득종합과세 (일반계좌 이자·배당 세전 연 2천만 원) ─────────
 const FIN_LIMIT = 20000000, FIN_WARN = 15000000;
 function grossKrw(r) {
@@ -327,7 +396,7 @@ function grossKrw(r) {
 function renderFinTax() {
   const F = fx(), year = String(nowYear), mon = new Date().getMonth() + 1;
   const recs = S.records.filter((r) => r.date.startsWith(year));
-  const other = S.acc?.other_financial_income_krw || 0;
+  const other = (S.acc?.other_financial_income_krw || 0) + depositInterestGross();
   const ytd = recs.reduce((s, r) => s + grossKrw(r), 0) + other;
   let rest = 0;
   for (const h of S.cfg.holdings) {

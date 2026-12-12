@@ -60,3 +60,13 @@ h2 .muted{font-weight:400;margin-left:6px}
 .chk{flex-direction:row!important;align-items:center;gap:6px!important;align-self:flex-end}
 .chk input{width:auto}
 #acc-table tr:last-child td{border-bottom:none}
+h3{font-size:15px;margin:18px 0 8px}
+.small{font-size:12px;font-weight:400;margin-left:6px}
+.asset-mix{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:12px;font-size:14px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.infl-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.infl-card{border:1px solid var(--line);border-radius:12px;padding:12px;border-left:4px solid}
+.infl-card.pass{border-left-color:#16a34a}.infl-card.fail{border-left-color:#dc2626}
+.infl-val{font-size:24px;font-weight:700;margin:2px 0}
+.infl-val span{font-size:18px}
+.infl-desc{font-size:13px;margin-top:6px}
