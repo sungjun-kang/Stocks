@@ -78,3 +78,7 @@ table.edit input[type=checkbox]{width:auto}
 .dep-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
 button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 button.icon{border:none;background:none;padding:2px 6px}
+button.del{border:1px solid #fca5a5;color:#dc2626;background:transparent;padding:3px 9px;border-radius:6px;font-weight:700}
+button.del:hover{background:#fee2e2}
+.w-date{width:115px!important;text-align:center}
+input.bad{border-color:#dc2626!important;background:#fee2e2!important}

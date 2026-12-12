@@ -372,36 +372,45 @@ function loadDeposits() {
 
 function depStatus(text) { $("dep-status").textContent = text || (S.depDirty ? "● 저장 안 된 변경사항이 있어요" : ""); }
 
+function depCalcCells(d, cpi) {
+  const c = depCalc(d), nr = depNetRate(d), real = nr - cpi;
+  return `<td class="c-nr">${pct(nr)}</td>
+      <td class="c-real ${real >= 0 ? "ok" : "danger"}">${real >= 0 ? "+" : ""}${(real * 100).toFixed(2)}%p</td>
+      <td class="c-pay">${c.payout != null ? `<b>${krw(c.payout)}</b><div class="muted small0">${c.note}</div>` : `${krw(c.interestNet)}<div class="muted small0">연 이자</div>`}</td>`;
+}
+
 function renderDepTable(cpi) {
   // 다시 그린 뒤에도 입력 중이던 칸에 커서를 유지
   const ae = document.activeElement, keep = ae?.closest?.("#dep-table tr[data-i]") && ae.dataset.k
     ? { i: ae.closest("tr").dataset.i, k: ae.dataset.k, s: ae.selectionStart, e: ae.selectionEnd } : null;
   const opt = (v) => DEP_TYPES.map((t) => `<option ${t === v ? "selected" : ""}>${t}</option>`).join("");
+  const dateAttr = 'type="text" inputmode="numeric" maxlength="10" placeholder="2027-06-30" class="w-date" data-date="1"';
   const rows = S.deps.map((d, i) => {
-    const c = depCalc(d), nr = depNetRate(d), real = nr - cpi, isSav = d.type === "적금";
+    const c = depCalc(d), isSav = d.type === "적금";
     return `<tr data-i="${i}">
+      <td><button type="button" class="del" data-del="${i}" title="이 줄 삭제">✕</button></td>
       <td><select data-k="type">${opt(d.type || "예금")}</select></td>
       <td><input data-k="name" value="${esc(d.name || "")}" placeholder="이름" class="w-name"></td>
       <td><input data-k="amount_krw" type="number" step="10000" value="${+d.amount_krw || ""}" placeholder="${isSav && c.balance ? Math.round(c.balance) : "0"}" class="w-num"></td>
       <td><input data-k="rate" type="number" step="0.01" value="${d.rate ? +(d.rate * 100).toFixed(3) : ""}" placeholder="0" class="w-pct"></td>
       <td>${isSav ? `<input data-k="monthly_krw" type="number" step="10000" value="${+d.monthly_krw || ""}" placeholder="월 납입" class="w-num">` : '<span class="muted">-</span>'}</td>
-      <td>${isSav ? `<input data-k="start" type="date" value="${ymd(d.start)}">` : '<span class="muted">-</span>'}</td>
-      <td><input data-k="maturity" type="date" value="${ymd(d.maturity)}"></td>
+      <td>${isSav ? `<input data-k="start" ${dateAttr} value="${ymd(d.start)}">` : '<span class="muted">-</span>'}</td>
+      <td><input data-k="maturity" ${dateAttr} value="${ymd(d.maturity)}"></td>
       <td><input data-k="tax_free" type="checkbox" ${d.tax_free ? "checked" : ""} title="비과세"></td>
-      <td>${pct(nr)}</td>
-      <td class="${real >= 0 ? "ok" : "danger"}">${real >= 0 ? "+" : ""}${(real * 100).toFixed(2)}%p</td>
-      <td>${c.payout != null ? `<b>${krw(c.payout)}</b><div class="muted small0">${c.note}</div>` : `${krw(c.interestNet)}<div class="muted small0">연 이자</div>`}</td>
-      <td><button type="button" class="icon" data-del="${i}" title="삭제">🗑</button></td></tr>`;
+      ${depCalcCells(d, cpi)}</tr>`;
   });
-  $("dep-table").innerHTML = `<tr><th>유형</th><th>이름</th><th>현재 잔액</th><th>연 이자율 %</th><th>월 납입액</th><th>가입일</th><th>만기일</th><th>비과세</th>
-    <th>세후 금리</th><th>실질 금리</th><th>만기 예상 수령 (세후)</th><th></th></tr>`
+  $("dep-table").innerHTML = `<tr><th></th><th>유형</th><th>이름</th><th>현재 잔액</th><th>연 이자율 %</th><th>월 납입액</th><th>가입일</th><th>만기일</th><th>비과세</th>
+    <th>세후 금리</th><th>실질 금리</th><th>만기 예상 수령 (세후)</th></tr>`
     + (rows.length ? rows.join("") : `<tr><td colspan="12" class="muted">아래 ＋ 버튼으로 예금·적금을 추가하세요.</td></tr>`);
-  const total = S.deps.reduce((s, d) => s + depBalance(d), 0);
-  const monthly = S.deps.filter((d) => d.type === "적금").reduce((s, d) => s + (+d.monthly_krw || 0), 0);
   if (keep) {
     const el = document.querySelector(`#dep-table tr[data-i="${keep.i}"] [data-k="${keep.k}"]`);
     if (el) { el.focus({ preventScroll: true }); try { if (keep.s != null) el.setSelectionRange(keep.s, keep.e); } catch {} }
   }
+  updateDepTotals();
+}
+function updateDepTotals() {
+  const total = S.deps.reduce((s, d) => s + depBalance(d), 0);
+  const monthly = S.deps.filter((d) => d.type === "적금").reduce((s, d) => s + (+d.monthly_krw || 0), 0);
   $("dep-total").innerHTML = `합계 <b>${krw(total)}</b>${monthly ? ` · 적금 월 납입 <b>${krw(monthly)}</b>` : ""}`;
 }
 
@@ -411,16 +420,41 @@ function onDepEdit(ev) {
   let v = ev.target.type === "checkbox" ? ev.target.checked : ev.target.value;
   if (k === "rate") v = v === "" ? 0 : +v / 100;
   else if (["amount_krw", "monthly_krw"].includes(k)) v = v === "" ? 0 : +v;
+  // 날짜: YYYY-MM-DD 형식의 실제 날짜만 반영 (비우면 삭제)
+  if (k === "start" || k === "maturity") {
+    const ok = !v || (/^(19|20|21)\d{2}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v)) && new Date(v).toISOString().slice(0, 10) === v);
+    ev.target.classList.toggle("bad", !ok);
+    if (!ok) return;
+  }
   d[k] = v;
-  if (k === "type" && v !== "적금") { delete d.monthly_krw; delete d.start; }
-  markDirty();
+  if (k === "type") {
+    if (v !== "적금") { delete d.monthly_krw; delete d.start; }
+    else { d.start = d.start || todayStr(); }
+    markDirty(true);
+    return;
+  }
+  markDirty(false, +tr.dataset.i);
 }
-function markDirty() {
+// rebuild=true: 표 전체를 다시 그림(행 추가·삭제·유형 변경). false: 입력칸은 그대로 두고 계산 칸·합계·지표만 갱신
+function markDirty(rebuild = true, row = null) {
   S.depDirty = true;
   try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ deposits: S.deps, at: Date.now() })); } catch {}
-  // 입력칸이 포커스를 잃는 도중에 표를 다시 그리면 오류가 나므로 한 박자 뒤에 그림
   clearTimeout(S.depTimer);
-  S.depTimer = setTimeout(renderAssets, 0);
+  S.depTimer = setTimeout(() => {
+    S.depKeepTable = !rebuild;
+    renderAssets();
+    S.depKeepTable = false;
+    if (!rebuild && row != null) {
+      const tr = document.querySelector(`#dep-table tr[data-i="${row}"]`);
+      const cpi = +(S.assets?.benchmark?.cpi) || 0;
+      if (tr) {
+        tr.querySelectorAll(".c-nr,.c-real,.c-pay").forEach((td) => td.remove());
+        tr.insertAdjacentHTML("beforeend", depCalcCells(S.deps[row], cpi));
+        const amt = tr.querySelector('[data-k="amount_krw"]'), c = depCalc(S.deps[row]);
+        if (amt && S.deps[row].type === "적금") amt.placeholder = c.balance ? Math.round(c.balance) : "0";
+      }
+    }
+  }, 0);
 }
 
 async function saveDeposits() {
@@ -459,9 +493,17 @@ async function saveDeposits() {
 function bindDepTable() {
   const t = $("dep-table");
   t.addEventListener("change", onDepEdit);
+  // 날짜 칸: 숫자만 입력하면 2027-06-30 형식으로 자동 변환
+  t.addEventListener("input", (ev) => {
+    if (!ev.target.dataset?.date) return;
+    const dgt = ev.target.value.replace(/\D/g, "").slice(0, 8);
+    ev.target.value = dgt.length > 6 ? `${dgt.slice(0, 4)}-${dgt.slice(4, 6)}-${dgt.slice(6)}` : dgt.length > 4 ? `${dgt.slice(0, 4)}-${dgt.slice(4)}` : dgt;
+  });
   t.addEventListener("click", (ev) => {
-    const i = ev.target.dataset?.del; if (i == null) return;
-    S.deps.splice(+i, 1); markDirty();
+    const btn = ev.target.closest("[data-del]"); if (!btn) return;
+    const d = S.deps[+btn.dataset.del];
+    if (!confirm(`'${d?.name || d?.type || "이 줄"}'을(를) 삭제할까요? (💾 저장을 눌러야 최종 반영)`)) return;
+    S.deps.splice(+btn.dataset.del, 1); markDirty(true);
   });
   $("dep-add").addEventListener("click", () => { S.deps.push({ type: "예금", name: "", amount_krw: 0, rate: 0 }); markDirty(); });
   $("dep-add-sav").addEventListener("click", () => {
@@ -501,7 +543,7 @@ function renderAssets() {
   const divGrowth = divCash ? sum((p) => p.cash * p.g, divs) / divCash : 0;
   const expTotal = total ? sum((p) => p.cash + p.v * p.g) / total : 0;  // 현금흐름 + 성장 (주가는 배당과 같은 속도로 오른다고 가정)
 
-  renderDepTable(cpi);
+  if (S.depKeepTable) updateDepTotals(); else renderDepTable(cpi);
   depStatus();
 
   // 자산 구성
