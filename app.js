@@ -126,15 +126,16 @@ function chart(id, cfg) {
 
 function renderMonths() {
   const labels = Array.from({ length: 12 }, (_, i) => i + 1 + "월");
-  const datasets = S.cfg.holdings.map((h, i) => {
+  const total = labels.map(() => 0);
+  for (const h of S.cfg.holdings) {
     const d = mk(h.ticker), months = payMonths(h.ticker);
     const per = months.length ? (h.shares * (d.dps_forward || 0) * (1 - tax()) * fx()) / months.length : 0;
-    return { label: h.ticker, data: labels.map((_, m) => (months.includes(m + 1) ? Math.round(per) : 0)),
-      backgroundColor: COLORS[i % COLORS.length], stack: "s" };
-  });
-  chart("c-months", { type: "bar", data: { labels, datasets },
-    options: { scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: (v) => (v / 10000).toLocaleString() + "만" } } },
-      plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${krw(c.raw)}` } } } } });
+    for (const m of months) total[m - 1] += per;
+  }
+  chart("c-months", { type: "bar",
+    data: { labels, datasets: [{ label: "예상 배당", data: total.map(Math.round), backgroundColor: COLORS[0] }] },
+    options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => krw(c.raw) } } },
+      scales: { y: { ticks: { callback: (v) => (v / 10000).toLocaleString() + "만" } } } } });
 }
 
 // ── 연금저축·ISA 계좌 ─────────────────────────────────────
@@ -267,27 +268,24 @@ function renderProjection() {
   S.sim = res;
   const accs = S.acc?.accounts || [];
   const show = [0, 1, 3, 5, 10, 20, 30].filter((y) => res[y]);
-  const head = `<tr><th>시점</th><th>미국주식 월배당</th>${accs.map((a) => `<th>${esc(a.name)} 월</th>`).join("")}
-    <th>합계 월 (세후)</th><th>계좌 잔고</th><th>총 평가액</th></tr>`;
-  $("proj").innerHTML = head + show.map((y) => {
+  $("proj").innerHTML = `<tr><th>시점</th><th>월 배당 (세후)</th><th>연 배당 (세후)</th><th>총 평가액</th></tr>` + show.map((y) => {
     const r = res[y], f = flows(r);
     const accVal = accs.reduce((s, a) => s + (r.acc[a.id]?.value || 0), 0);
-    return `<tr><td>${y ? `${y}년 후` : "현재"} <span class="muted">${yearLabel(y)}</span></td><td>${krw(f.direct)}</td>
-      ${accs.map((a) => `<td>${f[a.id] === 0 && f.locked ? `<span class="muted" title="${a.withdraw_age}세부터 수령">🔒 ${man(flows(r).locked)}</span>` : krw(f[a.id] || 0)}</td>`).join("")}
-      <td><b>${krw(f.total)}</b></td><td>${krw(accVal)}</td><td>${krw(r.dValue + accVal)}</td></tr>`;
+    return `<tr><td>${y ? `${y}년 후` : "현재"} <span class="muted">${yearLabel(y)}</span></td>
+      <td><b>${krw(f.total)}</b></td><td>${krw(f.total * 12)}</td><td>${krw(r.dValue + accVal)}</td></tr>`;
   }).join("");
   const labels = res.map((r) => `${nowYear + r.m / 12}`);
-  const fl = res.map(flows);
   const goals = S.acc?.goals_monthly_krw || [1e6, 3e6, 5e6];
   chart("c-proj", { type: "bar",
     data: { labels, datasets: [
-      { label: "미국주식", data: fl.map((f) => Math.round(f.direct)), backgroundColor: COLORS[0], stack: "s" },
-      ...accs.map((a, i) => ({ label: a.name, data: fl.map((f) => Math.round(f[a.id] || 0)), backgroundColor: COLORS[i + 1], stack: "s" })),
+      { label: "월 배당 (세후)", data: res.map((r) => Math.round(flows(r).total)), backgroundColor: COLORS[0] },
       ...goals.map((g, i) => ({ type: "line", label: `목표 ${man(g)}`, data: labels.map(() => g), borderColor: "#9ca3af",
-        borderDash: [4, 4], pointRadius: 0, borderWidth: 1 + i * 0.5, stack: `goal${i}` })),
+        borderDash: [4, 4], pointRadius: 0, borderWidth: 1 + i * 0.5 })),
     ] },
-    options: { scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: (v) => man(v) } } },
+    options: { scales: { y: { ticks: { callback: (v) => man(v) } } },
       plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${krw(c.raw)}` } } } } });
+  const p = accs.find((a) => a.withdraw_age);
+  $("proj-note").textContent = "미국주식 + 연금저축 + ISA 합계" + (p ? ` · ${p.name}은 ${p.withdraw_age}세(${S.acc.birth_year + p.withdraw_age}년)부터 합계에 포함` : "");
 }
 
 // ── 목표 달성 진행률 ─────────────────────────────────────
@@ -400,14 +398,11 @@ function renderRecords() {
   $("c-actual").parentElement.hidden = empty;
   if (empty) return;
   const labels = [...new Set(rec.map((r) => r.date.slice(0, 7)))].sort();
-  const tickers = [...new Set([...S.cfg.holdings.map((h) => h.ticker), ...rec.map((r) => r.ticker)])];
-  const datasets = tickers.map((t, i) => ({
-    label: t, stack: "s", backgroundColor: COLORS[i % COLORS.length],
-    data: labels.map((m) => Math.round(rec.filter((r) => r.ticker === t && r.date.startsWith(m)).reduce((s, r) => s + r.krw, 0))),
-  })).filter((d) => d.data.some((v) => v));
-  chart("c-actual", { type: "bar", data: { labels: labels.map((l) => l.slice(2).replace("-", ".")), datasets },
-    options: { plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${krw(c.raw)}` } } },
-      scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: (v) => (v / 10000).toLocaleString() + "만" } } } } });
+  const data = labels.map((m) => Math.round(rec.filter((r) => r.date.startsWith(m)).reduce((s, r) => s + r.krw, 0)));
+  chart("c-actual", { type: "bar",
+    data: { labels: labels.map((l) => l.slice(2).replace("-", ".")), datasets: [{ label: "수령 배당", data, backgroundColor: COLORS[1] }] },
+    options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => krw(c.raw) } } },
+      scales: { y: { ticks: { callback: (v) => (v / 10000).toLocaleString() + "만" } } } } });
 }
 
 // ── 시세 신선도 + 수동 업데이트 ─────────────────────────
