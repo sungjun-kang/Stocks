@@ -1,10 +1,10 @@
 {
-  "updated": "2026-12-14T14:47+00:00",
+  "updated": "2026-12-14T15:17+00:00",
   "tickers": {
     "433330.KS": {
-      "price": 19465.0,
+      "price": NaN,
       "prev_close": 19295.0,
-      "change_pct": 0.88,
+      "change_pct": NaN,
       "growth_5y": null,
       "freq": 12,
       "pay_months": [
@@ -44,9 +44,9 @@
       "name": "SOL S&P500"
     },
     "446720.KS": {
-      "price": 13150.0,
+      "price": NaN,
       "prev_close": 13275.0,
-      "change_pct": -0.94,
+      "change_pct": NaN,
       "growth_5y": null,
       "freq": 12,
       "pay_months": [
@@ -86,9 +86,9 @@
       "name": "SOL US Dividend Equity"
     },
     "AVGO": {
-      "price": 365.0801,
+      "price": 361.3816,
       "prev_close": 350.8,
-      "change_pct": 4.07,
+      "change_pct": 3.02,
       "growth_5y": 0.12633302989831052,
       "freq": 4,
       "pay_months": [
@@ -112,9 +112,9 @@
       "name": "Broadcom Inc."
     },
     "GOOGL": {
-      "price": 274.0,
+      "price": 273.425,
       "prev_close": 268.85,
-      "change_pct": 1.92,
+      "change_pct": 1.7,
       "growth_5y": null,
       "freq": 4,
       "pay_months": [
@@ -138,9 +138,9 @@
       "name": "Alphabet Inc."
     },
     "MO": {
-      "price": 75.11,
+      "price": 75.3,
       "prev_close": 75.41,
-      "change_pct": -0.4,
+      "change_pct": -0.15,
       "growth_5y": 0.04117296495987799,
       "freq": 4,
       "pay_months": [
@@ -164,9 +164,9 @@
       "name": "Altria Group, Inc."
     },
     "MSFT": {
-      "price": 442.45,
+      "price": 438.96,
       "prev_close": 439.91,
-      "change_pct": 0.58,
+      "change_pct": -0.22,
       "growth_5y": 0.10221553083716572,
       "freq": 4,
       "pay_months": [
@@ -190,9 +190,9 @@
       "name": "Microsoft Corporation"
     },
     "SCHD": {
-      "price": 33.8864,
+      "price": 33.935,
       "prev_close": 34.02,
-      "change_pct": -0.39,
+      "change_pct": -0.25,
       "growth_5y": 0.09133283157383043,
       "freq": 4,
       "pay_months": [
@@ -216,9 +216,9 @@
       "name": "Schwab US Dividend Equity ETF"
     },
     "VZ": {
-      "price": 48.285,
+      "price": 48.565,
       "prev_close": 47.93,
-      "change_pct": 0.74,
+      "change_pct": 1.32,
       "growth_5y": 0.01952198974825703,
       "freq": 4,
       "pay_months": [
