@@ -1,0 +1,23 @@
+name: deploy-worker
+
+# cloudflare/ 폴더가 바뀌면 Cloudflare Worker(dividend-bot)를 자동 배포합니다.
+# 필요한 GitHub Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+# 토큰·키(DISCORD_*, GITHUB_*, KAKAO_KEY)는 Cloudflare 대시보드 값을 그대로 유지합니다(--keep-vars).
+on:
+  push:
+    branches: [main]
+    paths: ["cloudflare/**"]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: cloudflare
+          command: deploy --keep-vars

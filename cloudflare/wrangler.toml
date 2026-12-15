@@ -1,0 +1,11 @@
+# Cloudflare Worker 설정 — GitHub Actions(deploy-worker)가 이 설정으로 자동 배포합니다.
+name = "dividend-bot"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[triggers]
+crons = ["* * * * *"]
+
+[observability]
+enabled = true
