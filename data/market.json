@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-15T19:17+00:00",
+  "updated": "2026-12-15T19:47+00:00",
   "tickers": {
     "433330.KS": {
       "price": 19585.0,
@@ -86,9 +86,9 @@
       "name": "SOL US Dividend Equity"
     },
     "AVGO": {
-      "price": 354.21,
+      "price": 355.2166,
       "prev_close": 348.12,
-      "change_pct": 1.75,
+      "change_pct": 2.04,
       "growth_5y": 0.12633302989831052,
       "freq": 4,
       "pay_months": [
@@ -112,9 +112,9 @@
       "name": "Broadcom Inc."
     },
     "GOOGL": {
-      "price": 263.915,
+      "price": 264.3,
       "prev_close": 266.59,
-      "change_pct": -1.0,
+      "change_pct": -0.86,
       "growth_5y": null,
       "freq": 4,
       "pay_months": [
@@ -138,9 +138,9 @@
       "name": "Alphabet Inc."
     },
     "MO": {
-      "price": 74.045,
+      "price": 74.245,
       "prev_close": 75.9,
-      "change_pct": -2.44,
+      "change_pct": -2.18,
       "growth_5y": 0.04117296495987799,
       "freq": 4,
       "pay_months": [
@@ -164,9 +164,9 @@
       "name": "Altria Group, Inc."
     },
     "MSFT": {
-      "price": 424.145,
+      "price": 425.76,
       "prev_close": 428.19,
-      "change_pct": -0.94,
+      "change_pct": -0.57,
       "growth_5y": 0.10221553083716572,
       "freq": 4,
       "pay_months": [
@@ -190,9 +190,9 @@
       "name": "Microsoft Corporation"
     },
     "SCHD": {
-      "price": 33.185,
+      "price": 33.1901,
       "prev_close": 33.63,
-      "change_pct": -1.32,
+      "change_pct": -1.31,
       "growth_5y": 0.09133283157383043,
       "freq": 4,
       "pay_months": [
@@ -216,9 +216,9 @@
       "name": "Schwab US Dividend Equity ETF"
     },
     "VZ": {
-      "price": 47.81,
+      "price": 47.825,
       "prev_close": 48.54,
-      "change_pct": -1.5,
+      "change_pct": -1.47,
       "growth_5y": 0.01952198974825703,
       "freq": 4,
       "pay_months": [
