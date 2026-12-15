@@ -201,6 +201,11 @@ def apply(items, h, divs, trades):
                 out.append(f"📦 {t} 주식배당 {fmt_qty(it['stock_qty'])}주 · {fmt_qty(before)}→{fmt_qty(after)}주")
         else:
             sign = 1 if it["side"] == "매수" else -1
+            same = [r for r in trades if r["date"] == d and r["ticker"] == t and r["side"] == it["side"]
+                    and abs(num(r["qty"]) - it["qty"]) < 1e-9 and abs(num(r["price"]) - it["price"]) < 1e-6]
+            if same:
+                out.append(f"↩️ {t} {it['side']} {fmt_qty(it['qty'])}주 ({d}) 는 이미 기록돼 있어 건너뜀")
+                continue
             old_avg = h.avg_cost(t)
             before, after = h.add(t, sign * it["qty"])
             avg_txt = ""
@@ -333,6 +338,8 @@ def fin_alert(divs, state):
     return lines
 
 
+FWD_PREFIX = "📩 카톡 자동 전달"
+
 HELP = ("❓ 읽을 수 있는 알림을 찾지 못했어요. NH투자증권 **해외증권 권리발생 안내**(배당) 또는 "
         "**해외주식 체결집계 내역 안내**(매수/매도) 카톡을 그대로 붙여넣어 주세요.\n"
         "늦게 붙여넣는 배당 알림은 첫 줄에 `2026-11-10` 처럼 실제 지급일을 적어주세요.")
@@ -346,7 +353,9 @@ def main():
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
     first_run = "last_id" not in state
 
-    msgs = [m for m in dc.messages_after(state.get("last_id")) if not m["author"].get("bot")]
+    # 사람이 쓴 메시지 + Worker가 올린 카톡 자동 전달 메시지
+    msgs = [m for m in dc.messages_after(state.get("last_id"))
+            if not m["author"].get("bot") or (m.get("content") or "").startswith(FWD_PREFIX)]
     h = Holdings()
     divs, trades = read_csv(DIVIDENDS, DIV_FIELDS), read_csv(TRADES, TRADE_FIELDS)
     changed = False

@@ -12,18 +12,49 @@
 //   DISCORD_CHANNEL_ID (Secret)  #배당기록 채널 ID
 //   GITHUB_TOKEN       (Secret)  Fine-grained 토큰 — Stocks 저장소, Actions: Read and write
 //   GITHUB_REPO        (Text)    sungjun-kang/Stocks
+//   KAKAO_KEY          (Secret)  휴대폰 알림 전달용 비밀 키 (아무 긴 문자열)
+//
+// 카톡 알림 자동 전달 (휴대폰 MacroDroid → 이 Worker):
+//   POST https://<worker 주소>/kakao?key=<KAKAO_KEY>   본문: 알림 내용 그대로 (text/plain)
+//   → Discord 채널에 "📩 카톡 자동 전달" 메시지로 올리고 바로 discord-sync 실행
 
 const DISCORD = "https://discord.com/api/v10";
+const FWD_PREFIX = "📩 카톡 자동 전달";
 
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(tick(env, new Date(event.scheduledTime)));
   },
-  // Worker 주소를 브라우저로 열면 작동 여부만 보여줍니다 (외부에서 실행시킬 수 없음).
-  async fetch() {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (url.pathname === "/kakao") return kakao(request, env, url, ctx);
+    // 그 외 주소는 작동 여부만 보여줍니다 (외부에서 실행시킬 수 없음).
     return new Response("배당봇 스케줄러 작동 중 ✅", { headers: { "content-type": "text/plain; charset=utf-8" } });
   },
 };
+
+const text = (body, status = 200) => new Response(body, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
+
+async function kakao(request, env, url, ctx) {
+  if (request.method !== "POST") return text("POST only", 405);
+  if (!env.KAKAO_KEY || url.searchParams.get("key") !== env.KAKAO_KEY) return text("forbidden", 403);
+  let body = (await request.text()).replace(/\r/g, "").trim();
+  // JSON으로 보내도 받기 ({"text": "..."} 또는 {"title": "...", "text": "..."})
+  try { const j = JSON.parse(body); if (j && typeof j === "object") body = [j.title, j.text || j.content].filter(Boolean).join("\n"); } catch {}
+  if (!/권리유형|매매구분|NH투자증권/.test(body)) return text("ignored (not an NH alert)");
+  const content = `${FWD_PREFIX}\n${body}`.slice(0, 1990);
+  const headers = { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "User-Agent": "DiscordBot (dividend-tracker, 1.0)", "Content-Type": "application/json" };
+  // 같은 알림이 여러 번 오면(알림 갱신 등) 한 번만 올림
+  const recent = await (await fetch(`${DISCORD}/channels/${env.DISCORD_CHANNEL_ID}/messages?limit=20`, { headers })).json();
+  if (Array.isArray(recent) && recent.some((m) => m.content === content)) return text("duplicate");
+  const r = await fetch(`${DISCORD}/channels/${env.DISCORD_CHANNEL_ID}/messages`,
+    { method: "POST", headers, body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) });
+  if (!r.ok) return text(`discord ${r.status}`, 502);
+  const msg = await r.json();
+  await fetch(`${DISCORD}/channels/${env.DISCORD_CHANNEL_ID}/messages/${msg.id}/reactions/${encodeURIComponent("👀")}/@me`, { method: "PUT", headers });
+  ctx.waitUntil(dispatch(env, "discord-sync.yml").catch((e) => console.log("dispatch error", e.message)));
+  return text("ok");
+}
 
 async function tick(env, now) {
   const out = { time: now.toISOString(), discord: null, market: null };
@@ -52,8 +83,9 @@ async function checkDiscord(env) {
   const r = await fetch(`${DISCORD}/channels/${env.DISCORD_CHANNEL_ID}/messages?limit=20`, { headers });
   if (!r.ok) throw new Error(`Discord ${r.status}`);
   const msgs = await r.json();
-  // 봇이 반응(👀/✅/⚠️/❓)을 단 적 없는, 사람이 쓴 메시지 = 아직 처리 안 된 메시지
-  const pending = msgs.filter((m) => !m.author?.bot && !(m.reactions || []).some((x) => x.me));
+  // 봇이 반응(👀/✅/⚠️/❓)을 단 적 없는, 사람이 쓴 메시지(또는 카톡 자동 전달) = 아직 처리 안 된 메시지
+  const isInput = (m) => !m.author?.bot || (m.content || "").startsWith(FWD_PREFIX);
+  const pending = msgs.filter((m) => isInput(m) && !(m.reactions || []).some((x) => x.me));
   if (!pending.length) return "no new messages";
   for (const m of pending) {
     await fetch(`${DISCORD}/channels/${env.DISCORD_CHANNEL_ID}/messages/${m.id}/reactions/${encodeURIComponent("👀")}/@me`,
