@@ -20,3 +20,5 @@ date,ticker,amount,currency,reinvest_ticker,shares_bought,price_usd,memo
 2026-10-12,MO,469316,KRW,MO,3,72.00,증권사 내배당
 2026-11-03,VZ,349142,KRW,VZ,,,증권사 내배당
 2026-12-11,MSFT,2.50,USD,MSFT,,,세전 2.94 세액 0.44
+2026-12-15,SCHD,10.94,USD,SCHD,,,세전 12.87 세액 1.93
+2026-12-15,GOOGL,0.56,USD,GOOGL,,,세전 0.66 세액 0.10
