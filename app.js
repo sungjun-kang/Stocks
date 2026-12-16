@@ -60,6 +60,7 @@ async function init() {
   buildControls();
   bindDepTable();
   $("in-real")?.addEventListener("change", () => { renderProjection(); renderGoals(); });
+  $("in-cons")?.addEventListener("change", renderAll);
   renderAll();
   document.querySelectorAll(".controls input, .controls select").forEach((el) => el.addEventListener("input", renderAll));
 }
@@ -238,11 +239,11 @@ function simulate(years = 40) {
       const tgt = reinvest[t] || t;
       if (st[tgt].price) buys.push([tgt, amt / st[tgt].price]);
     }
-    for (const [t, q] of buys) st[t].shares += q;
+    if (!conservative()) for (const [t, q] of buys) st[t].shares += q;  // 보수적 계산: 받은 배당은 재투자하지 않음
     if (contribUsd && st[contribT]?.price) st[contribT].shares += contribUsd / st[contribT].price;
     for (const ac of acc) {
       const keep = ac.a.taxable ? 1 - (ac.a.div_tax ?? DOMESTIC_DIV_TAX) : 1;  // 일반계좌는 분배금 원천징수 후 재투자
-      for (const p of ac.pos) if (p.shares && p.months.includes(cal) && p.price) p.shares += (p.shares * p.dps * keep / p.months.length) / p.price;
+      if (!conservative()) for (const p of ac.pos) if (p.shares && p.months.includes(cal) && p.price) p.shares += (p.shares * p.dps * keep / p.months.length) / p.price;
       if (cal === 1 && ac.a.reinvest_tax_credit && ac.a.tax_credit_rate && ac.paidThisYear) {
         buy(ac, Math.min(ac.paidThisYear, ac.a.tax_credit_limit_krw || 6e6) * ac.a.tax_credit_rate);
         ac.paidThisYear = 0;
@@ -275,6 +276,9 @@ function accTax(ac, annualKrw, age) {
   return ac.withdraw_tax ?? 0;
 }
 
+// 보수적 계산: 배당은 '지금까지의 배당성장률'만큼만 매년 증가 (재투자 효과·잔고 전환 가정 없음)
+const conservative = () => $("in-cons")?.checked ?? true;
+
 // 연도별 '쓸 수 있는' 월 현금흐름 (원, 세후): 연금은 수령 나이 전에는 제외, 전환 가정 시 잔고×분배율
 function flows(r) {
   const y = r.m / 12, conv = $("in-conv")?.checked, cy = (+$("in-convy")?.value || 0) / 100;
@@ -283,7 +287,7 @@ function flows(r) {
   let locked = 0;
   for (const ac of S.acc?.accounts || []) {
     const s = r.acc[ac.id]; if (!s) continue;
-    const annual = conv ? Math.max(s.dist, s.value * cy) : s.dist;
+    const annual = conv && !conservative() ? Math.max(s.dist, s.value * cy) : s.dist;
     const flow = (annual * (1 - accTax(ac, annual, age))) / 12;
     if (ac.withdraw_age && age != null && age < ac.withdraw_age) { parts[ac.id] = 0; locked += flow; }
     else parts[ac.id] = flow;
@@ -307,43 +311,41 @@ function renderProjection() {
   const goals = S.acc?.goals_monthly_krw || [1e6, 3e6, 5e6];
   const real = $("in-real")?.checked, infl = S.acc?.inflation ?? 0.025;
   const vals = res.map((r) => Math.round(flows(r).total / (real ? Math.pow(1 + infl, r.m / 12) : 1)));
-  // 5년마다 진한 파랑 / 연한 파랑을 번갈아 칠함
-  const BUCKET = ["#1d4ed8", "#93c5fd"];
-  const buckets = [];
-  res.forEach((r, i) => {
-    const y = nowYear + r.m / 12, b = Math.floor((y - nowYear) / 5);
-    if (!buckets[b]) buckets[b] = { from: y, to: y, idx: [] };
-    buckets[b].to = y; buckets[b].idx.push(i);
-  });
-  // 마지막 구간이 1~2년뿐이면 앞 구간에 합침
-  if (buckets.length > 1 && buckets[buckets.length - 1].idx.length < 3) {
-    const last = buckets.pop(), prev = buckets[buckets.length - 1];
-    prev.to = last.to; prev.idx.push(...last.idx);
-  }
-  const barSets = buckets.map((b, k) => ({
-    label: `월 배당 (세후${real ? ", 현재가치" : ""}) · 5년마다 색 구분`, backgroundColor: BUCKET[k % BUCKET.length], borderRadius: 2, pointStyle: "rect",
-    data: vals.map((v, i) => (b.idx.includes(i) ? v : null)),
-  }));
-  const GOAL = ["#16a34a", "#f59e0b", "#dc2626", "#111827"];
+  const GOAL = [{ c: "#16a34a", w: 2 }, { c: "#c2410c", w: 3.5 }, { c: "#991b1b", w: 4 }, { c: "#111827", w: 4 }];
   const goalSets = goals.map((g, i) => ({
-    type: "line", label: `목표 ${man(g)}`, data: labels.map(() => g), borderColor: GOAL[i % GOAL.length],
-    backgroundColor: GOAL[i % GOAL.length], borderDash: [7, 4], borderWidth: 2.5, pointRadius: 0, order: -1, pointStyle: "line",
+    type: "line", label: `목표 ${man(g)}`, data: labels.map(() => g), borderColor: GOAL[i % GOAL.length].c,
+    backgroundColor: GOAL[i % GOAL.length].c, borderDash: [8, 4], borderWidth: GOAL[i % GOAL.length].w, pointRadius: 0, order: -1, pointStyle: "line",
   }));
+  // 5년마다 세로 점선 (막대 색은 하나)
+  const fiveYearLines = { id: "fiveYearLines", afterDatasetsDraw(c) {
+    const { ctx, chartArea: ar, scales: { x } } = c;
+    ctx.save(); ctx.strokeStyle = "rgba(100,116,139,.7)"; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
+    ctx.fillStyle = "rgba(100,116,139,.9)"; ctx.font = "11px sans-serif"; ctx.textAlign = "left";
+    labels.forEach((l, i) => {
+      if (i === 0 || (+l - nowYear) % 5) return;
+      const px = (x.getPixelForValue(i - 1) + x.getPixelForValue(i)) / 2;
+      ctx.beginPath(); ctx.moveTo(px, ar.top); ctx.lineTo(px, ar.bottom); ctx.stroke();
+      ctx.fillText(`${l}`, px + 3, ar.top + 11);
+    });
+    ctx.restore();
+  } };
   chart("c-proj", { type: "bar",
-    data: { labels, datasets: [...barSets, ...goalSets] },
+    data: { labels, datasets: [
+      { label: `월 배당 (세후${real ? ", 현재가치" : ""})`, data: vals, backgroundColor: "#2563eb", borderRadius: 2, pointStyle: "rect" },
+      ...goalSets ] },
+    plugins: [fiveYearLines],
     options: {
-      scales: { x: { stacked: true }, y: { ticks: { callback: (v) => man(v) } } },
+      scales: { y: { ticks: { callback: (v) => man(v) } } },
       plugins: {
-        legend: { labels: { usePointStyle: true, boxWidth: 18, padding: 12,
-          filter: (item, data) => data.datasets[item.datasetIndex].type === "line" || item.datasetIndex === 0 } },
+        legend: { labels: { usePointStyle: true, boxWidth: 18, padding: 12 } },
         tooltip: { callbacks: {
           title: (it) => { const y = +it[0].label; const a = ageAt(y); return `${y}년${a != null ? ` (${a}세)` : ""}`; },
-          label: (c) => (c.raw == null ? null : `${c.dataset.type === "line" ? c.dataset.label : `월 배당${real ? " (현재가치)" : ""}`}: ${krw(c.raw)}`),
+          label: (c) => `${c.dataset.label}: ${krw(c.raw)}`,
         } },
       },
     } });
   const p = accs.find((a) => a.withdraw_age);
-  $("proj-note").textContent = `막대 = 그 해의 월 배당(세후, 연 배당 ÷ 12)${real ? `, 물가 ${(infl * 100).toFixed(1)}%를 빼 현재가치로 환산` : " · 명목 금액(물가 미반영)"} · 미국주식 + 국내 ETF 계좌 합계` + (p ? ` · ${p.name}은 ${p.withdraw_age}세(${S.acc.birth_year + p.withdraw_age}년)부터 합계에 포함` : "");
+  $("proj-note").textContent = `${conservative() ? "보수적 계산: 배당은 종목별 지금까지의 배당성장률만큼만 매년 증가, 받은 배당은 재투자하지 않음 · " : ""}막대 = 그 해의 월 배당(세후, 연 배당 ÷ 12)${real ? `, 물가 ${(infl * 100).toFixed(1)}%를 빼 현재가치로 환산` : " · 명목 금액(물가 미반영)"} · 미국주식 + 국내 ETF 계좌 합계` + (p ? ` · ${p.name}은 ${p.withdraw_age}세(${S.acc.birth_year + p.withdraw_age}년)부터 합계에 포함` : "");
 }
 
 // ── 목표 달성 진행률 ─────────────────────────────────────
