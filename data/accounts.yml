@@ -24,4 +24,4 @@ accounts:
     monthly_krw: 850000
     withdraw_tax: 0.099           # 꺼내 쓸 때 세율 가정: 비과세 한도(서민형 400만 원) 초과분 9.9% 분리과세를 보수적으로 전액에 적용
     holdings:
-      - { ticker: 446720.KS, name: SOL 미국배당다우존스, shares: 0, weight: 1.0, growth: 0.06 }
+      - { ticker: 446720.KS, name: SOL 미국배당다우존스, shares: 3, weight: 1.0, growth: 0.06 }
