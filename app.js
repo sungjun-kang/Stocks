@@ -307,8 +307,8 @@ function renderProjection() {
   const goals = S.acc?.goals_monthly_krw || [1e6, 3e6, 5e6];
   const real = $("in-real")?.checked, infl = S.acc?.inflation ?? 0.025;
   const vals = res.map((r) => Math.round(flows(r).total / (real ? Math.pow(1 + infl, r.m / 12) : 1)));
-  // 5년 단위로 막대 색을 바꿈 (목표선 색과 겹치지 않는 파랑·청록·보라 계열)
-  const BUCKET = ["#1d4ed8", "#0891b2", "#7c3aed", "#0f766e", "#4f46e5", "#0369a1", "#a21caf", "#155e75", "#6d28d9"];
+  // 5년마다 진한 파랑 / 연한 파랑을 번갈아 칠함
+  const BUCKET = ["#1d4ed8", "#93c5fd"];
   const buckets = [];
   res.forEach((r, i) => {
     const y = nowYear + r.m / 12, b = Math.floor((y - nowYear) / 5);
@@ -321,7 +321,7 @@ function renderProjection() {
     prev.to = last.to; prev.idx.push(...last.idx);
   }
   const barSets = buckets.map((b, k) => ({
-    label: `${b.from}–${b.to}`, backgroundColor: BUCKET[k % BUCKET.length], borderRadius: 2, pointStyle: "rect",
+    label: `월 배당 (세후${real ? ", 현재가치" : ""}) · 5년마다 색 구분`, backgroundColor: BUCKET[k % BUCKET.length], borderRadius: 2, pointStyle: "rect",
     data: vals.map((v, i) => (b.idx.includes(i) ? v : null)),
   }));
   const GOAL = ["#16a34a", "#f59e0b", "#dc2626", "#111827"];
@@ -334,7 +334,8 @@ function renderProjection() {
     options: {
       scales: { x: { stacked: true }, y: { ticks: { callback: (v) => man(v) } } },
       plugins: {
-        legend: { labels: { usePointStyle: true, boxWidth: 18, padding: 12 } },
+        legend: { labels: { usePointStyle: true, boxWidth: 18, padding: 12,
+          filter: (item, data) => data.datasets[item.datasetIndex].type === "line" || item.datasetIndex === 0 } },
         tooltip: { callbacks: {
           title: (it) => { const y = +it[0].label; const a = ageAt(y); return `${y}년${a != null ? ` (${a}세)` : ""}`; },
           label: (c) => (c.raw == null ? null : `${c.dataset.type === "line" ? c.dataset.label : `월 배당${real ? " (현재가치)" : ""}`}: ${krw(c.raw)}`),
