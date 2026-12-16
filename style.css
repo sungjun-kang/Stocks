@@ -95,3 +95,5 @@ details>summary:hover h2{color:var(--accent)}
 .acct:first-of-type{border-top:none;margin-top:0}
 .acct h3{margin:6px 0 8px}
 .acct h3 .muted{font-weight:400;font-size:13px;margin-left:6px}
+.chart-tall{height:340px}
+.real-toggle{display:inline-flex!important;margin:8px 0;font-size:13px;color:var(--muted)}

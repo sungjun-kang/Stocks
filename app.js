@@ -59,6 +59,7 @@ async function init() {
   }
   buildControls();
   bindDepTable();
+  $("in-real")?.addEventListener("change", () => { renderProjection(); renderGoals(); });
   renderAll();
   document.querySelectorAll(".controls input, .controls select").forEach((el) => el.addEventListener("input", renderAll));
 }
@@ -304,16 +305,44 @@ function renderProjection() {
   }).join("");
   const labels = res.map((r) => `${nowYear + r.m / 12}`);
   const goals = S.acc?.goals_monthly_krw || [1e6, 3e6, 5e6];
+  const real = $("in-real")?.checked, infl = S.acc?.inflation ?? 0.025;
+  const vals = res.map((r) => Math.round(flows(r).total / (real ? Math.pow(1 + infl, r.m / 12) : 1)));
+  // 5년 단위로 막대 색을 바꿈 (목표선 색과 겹치지 않는 파랑·청록·보라 계열)
+  const BUCKET = ["#1d4ed8", "#0891b2", "#7c3aed", "#0f766e", "#4f46e5", "#0369a1", "#a21caf", "#155e75", "#6d28d9"];
+  const buckets = [];
+  res.forEach((r, i) => {
+    const y = nowYear + r.m / 12, b = Math.floor((y - nowYear) / 5);
+    if (!buckets[b]) buckets[b] = { from: y, to: y, idx: [] };
+    buckets[b].to = y; buckets[b].idx.push(i);
+  });
+  // 마지막 구간이 1~2년뿐이면 앞 구간에 합침
+  if (buckets.length > 1 && buckets[buckets.length - 1].idx.length < 3) {
+    const last = buckets.pop(), prev = buckets[buckets.length - 1];
+    prev.to = last.to; prev.idx.push(...last.idx);
+  }
+  const barSets = buckets.map((b, k) => ({
+    label: `${b.from}–${b.to}`, backgroundColor: BUCKET[k % BUCKET.length], borderRadius: 2, pointStyle: "rect",
+    data: vals.map((v, i) => (b.idx.includes(i) ? v : null)),
+  }));
+  const GOAL = ["#16a34a", "#f59e0b", "#dc2626", "#111827"];
+  const goalSets = goals.map((g, i) => ({
+    type: "line", label: `목표 ${man(g)}`, data: labels.map(() => g), borderColor: GOAL[i % GOAL.length],
+    backgroundColor: GOAL[i % GOAL.length], borderDash: [7, 4], borderWidth: 2.5, pointRadius: 0, order: -1, pointStyle: "line",
+  }));
   chart("c-proj", { type: "bar",
-    data: { labels, datasets: [
-      { label: "월 배당 (세후)", data: res.map((r) => Math.round(flows(r).total)), backgroundColor: COLORS[0] },
-      ...goals.map((g, i) => ({ type: "line", label: `목표 ${man(g)}`, data: labels.map(() => g), borderColor: "#9ca3af",
-        borderDash: [4, 4], pointRadius: 0, borderWidth: 1 + i * 0.5 })),
-    ] },
-    options: { scales: { y: { ticks: { callback: (v) => man(v) } } },
-      plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${krw(c.raw)}` } } } } });
+    data: { labels, datasets: [...barSets, ...goalSets] },
+    options: {
+      scales: { x: { stacked: true }, y: { ticks: { callback: (v) => man(v) } } },
+      plugins: {
+        legend: { labels: { usePointStyle: true, boxWidth: 18, padding: 12 } },
+        tooltip: { callbacks: {
+          title: (it) => { const y = +it[0].label; const a = ageAt(y); return `${y}년${a != null ? ` (${a}세)` : ""}`; },
+          label: (c) => (c.raw == null ? null : `${c.dataset.type === "line" ? c.dataset.label : `월 배당${real ? " (현재가치)" : ""}`}: ${krw(c.raw)}`),
+        } },
+      },
+    } });
   const p = accs.find((a) => a.withdraw_age);
-  $("proj-note").textContent = "미국주식 + 국내 ETF 계좌(연금저축·ISA·삼성증권) 합계" + (p ? ` · ${p.name}은 ${p.withdraw_age}세(${S.acc.birth_year + p.withdraw_age}년)부터 합계에 포함` : "");
+  $("proj-note").textContent = `막대 = 그 해의 월 배당(세후, 연 배당 ÷ 12)${real ? `, 물가 ${(infl * 100).toFixed(1)}%를 빼 현재가치로 환산` : " · 명목 금액(물가 미반영)"} · 미국주식 + 국내 ETF 계좌 합계` + (p ? ` · ${p.name}은 ${p.withdraw_age}세(${S.acc.birth_year + p.withdraw_age}년)부터 합계에 포함` : "");
 }
 
 // ── 목표 달성 진행률 ─────────────────────────────────────
