@@ -115,6 +115,8 @@ function renderSummary() {
   $("holdings").innerHTML = `<tr><th>종목</th><th>수량</th><th>평단</th><th>주가</th><th>일간</th><th>평가액</th><th>평가손익</th><th>수익률</th><th title="평단 기준 배당률">YOC</th><th>주당 연배당</th><th>배당률</th>
     <th>연배당(세후)</th><th>지급월*</th><th>5년 배당성장</th><th>재투자</th><th>다음 지급/배당락</th></tr>` + rows.join("");
   S.usValueKrw = value * fx();
+  const usPl = costValue - cost;
+  $("acct-us-title").innerHTML = `${esc(usAccountName())} <span class="muted">평가액 ${krw(value * fx())} (${usd(value)})${cost ? ` · 손익 <span class="${usPl >= 0 ? "up" : "down"}">${usPl >= 0 ? "+" : "-"}${usd(Math.abs(usPl))} (${usPl >= 0 ? "+" : ""}${((usPl / cost) * 100).toFixed(2)}%)</span>` : ""}</span>`;
   $("k-value").textContent = krw(value * fx());
   const tpl = costValue - cost;
   $("k-value-usd").innerHTML = usd(value) + (cost ? ` · 손익 <span class="${tpl >= 0 ? "up" : "down"}">${tpl >= 0 ? "+" : "-"}${usd(Math.abs(tpl))} (${tpl >= 0 ? "+" : ""}${((tpl / cost) * 100).toFixed(2)}%)</span>` : "");
@@ -153,26 +155,44 @@ const ageAt = (year) => (S.acc?.birth_year ? year - S.acc.birth_year : null);
 const yearLabel = (y) => { const a = ageAt(nowYear + y); return `${nowYear + y}년${a != null ? ` (${a}세)` : ""}`; };
 const man = (v) => (Math.round(v / 10000)).toLocaleString("ko-KR") + "만";
 
+const usAccountName = () => S.cfg?.account_name || "미국주식";
+const signed = (v, f) => `${v > 0 ? "+" : v < 0 ? "-" : ""}${f(Math.abs(v))}`;
+const cls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
+
 function renderAccounts() {
-  if (!S.acc) { $("acc-section").hidden = true; return; }
-  let total = 0, dist = 0;
-  const rows = S.acc.accounts.flatMap((a) => a.holdings.map((h) => {
-    const d = mk(h.ticker), v = (+h.shares || 0) * (d.price || 0), y = d.price ? dpsOf(h.ticker) / d.price : 0;
-    const dv = (+h.shares || 0) * dpsOf(h.ticker);
-    total += v; dist += dv;
-    const w = h.weight ?? 1 / a.holdings.length;
-    return `<tr><td><b>${esc(a.name)}</b></td><td>${esc(h.name || d.name || h.ticker)} <span class="muted">${esc(h.ticker.replace(".KS", ""))}</span></td>
-      <td>${(+h.shares || 0).toLocaleString()}</td><td>${d.price ? krw(d.price) : "-"}</td>
-      <td class="${(d.change_pct || 0) > 0 ? "up" : (d.change_pct || 0) < 0 ? "down" : ""}">${d.change_pct == null ? "-" : (d.change_pct > 0 ? "+" : "") + d.change_pct.toFixed(2) + "%"}</td>
-      <td>${krw(v)}</td><td>${krw(accMonthly(a) * w)}</td><td>${pct(y)}</td><td>${krw(dv)}</td></tr>`;
-  }));
-  $("acc-table").innerHTML = `<tr><th>계좌</th><th>ETF</th><th>수량</th><th>현재가</th><th>일간</th><th>평가액</th><th>월 납입</th><th>분배율</th><th>연 분배 예상</th></tr>`
-    + rows.join("") + `<tr><td><b>합계</b></td><td></td><td></td><td></td><td></td><td><b>${krw(total)}</b></td>
-      <td><b>${krw(S.acc.accounts.reduce((s, a) => s + accMonthly(a), 0))}</b></td><td></td><td><b>${krw(dist)}</b></td></tr>`;
+  if (!S.acc) { $("acc-tables").innerHTML = ""; return; }
+  const html = S.acc.accounts.map((a) => {
+    const held = a.holdings.some((h) => +h.shares > 0);
+    let tv = 0, tc = 0, tcv = 0, td = 0;
+    const rows = a.holdings.map((h) => {
+      const d = mk(h.ticker), q = +h.shares || 0, v = q * (d.price || 0), dv = q * dpsOf(h.ticker);
+      const c = h.avg_cost ? q * h.avg_cost : null, pl = c != null ? v - c : null;
+      tv += v; td += dv; if (c != null) { tc += c; tcv += v; }
+      const w = h.weight ?? 1 / a.holdings.length;
+      return `<tr><td><b>${esc(h.name || d.name || h.ticker)}</b> <span class="muted">${esc(h.ticker.replace(".KS", ""))}</span></td>
+        <td>${q.toLocaleString()}</td><td>${h.avg_cost ? krw(+h.avg_cost) : "-"}</td><td>${d.price ? krw(d.price) : "-"}</td>
+        <td class="${cls(d.change_pct || 0)}">${d.change_pct == null ? "-" : (d.change_pct > 0 ? "+" : "") + d.change_pct.toFixed(2) + "%"}</td>
+        <td>${krw(v)}</td>
+        <td class="${cls(pl || 0)}">${pl == null ? "-" : signed(pl, krw)}</td>
+        <td class="${cls(pl || 0)}">${pl == null || !c ? "-" : signed((pl / c) * 100, (x) => x.toFixed(2) + "%")}</td>
+        <td>${h.avg_cost && dpsOf(h.ticker) ? pct(dpsOf(h.ticker) / h.avg_cost) : "-"}</td>
+        <td>${d.price ? pct(dpsOf(h.ticker) / d.price) : "-"}</td>
+        <td>${accMonthly(a) ? krw(accMonthly(a) * w) : "-"}</td><td>${krw(dv)}</td></tr>`;
+    }).join("");
+    const pl = tcv - tc;
+    const title = `${esc(a.name)} <span class="muted">평가액 ${krw(tv)}${tc ? ` · 손익 <span class="${cls(pl)}">${signed(pl, krw)} (${signed((pl / tc) * 100, (x) => x.toFixed(2) + "%")})</span>` : ""}${accMonthly(a) ? ` · 월 납입 ${krw(accMonthly(a))}` : ""}</span>`;
+    if (!held && accMonthly(a)) {
+      return `<div class="acct"><h3>${title}</h3><p class="muted">아직 보유 종목이 없어요 — 계획: ${a.holdings.map((h) => esc(h.name || h.ticker)).join(", ")} 월 ${krw(accMonthly(a))} 적립 (예측에는 반영)</p></div>`;
+    }
+    return `<div class="acct"><h3>${title}</h3><div class="scroll"><table>
+      <tr><th>종목</th><th>수량</th><th>평단</th><th>현재가</th><th>일간</th><th>평가액</th><th>평가손익</th><th>수익률</th><th title="평단 기준 분배율">YOC</th><th>분배율</th><th>월 납입</th><th>연 분배 예상</th></tr>
+      ${rows}</table></div></div>`;
+  });
+  $("acc-tables").innerHTML = html.join("");
   const p = S.acc.accounts.find((a) => a.tax_credit_rate);
-  $("acc-note").innerHTML = p ? `연금저축 세액공제: 연 납입 ${man(Math.min(accMonthly(p) * 12, p.tax_credit_limit_krw || 6e6))}원 × ${(p.tax_credit_rate * 100).toFixed(1)}% =
-    <b>${krw(Math.min(accMonthly(p) * 12, p.tax_credit_limit_krw || 6e6) * p.tax_credit_rate)}</b> 환급 예상${p.reinvest_tax_credit ? " (예측에서는 다음 해 1월 연금에 재투자)" : ""}.
-    계좌 안 분배금은 같은 ETF로 재투자된다고 가정합니다.` : "";
+  $("acc-note").innerHTML = p ? `${esc(p.name)} 세액공제: 연 납입 ${man(Math.min(accMonthly(p) * 12, p.tax_credit_limit_krw || 6e6))}원 × ${(p.tax_credit_rate * 100).toFixed(1)}% =
+    <b>${krw(Math.min(accMonthly(p) * 12, p.tax_credit_limit_krw || 6e6) * p.tax_credit_rate)}</b> 환급 예상${p.reinvest_tax_credit ? " (예측에서는 다음 해 1월 재투자)" : ""}.
+    국내 ETF 계좌 안 분배금은 같은 ETF로 재투자된다고 가정합니다.` : "";
 }
 
 // ── 복리 시뮬레이션 (월 단위, 미국 직접보유 + 연금·ISA) ─────────
@@ -557,7 +577,7 @@ function renderAssets() {
   $("k-value").textContent = krw(stockV);
 
   // 자산 구성
-  $("asset-mix").innerHTML = [["미국주식", usV], ["국내 ETF (연금·ISA·삼성)", accV], ["현금 (예금·적금·비상금)", depV]].map(([n, v], i) =>
+  $("asset-mix").innerHTML = [[usAccountName(), usV], ["국내 ETF 계좌", accV], ["현금 (예금·적금·비상금)", depV]].map(([n, v], i) =>
     `<div><span class="dot" style="background:${COLORS[i]}"></span>${n} <b>${krw(v)}</b> <span class="muted">${total ? ((v / total) * 100).toFixed(1) : 0}%</span></div>`).join("")
     + `<div>총 자산 <b>${krw(total)}</b></div>`;
 
@@ -678,7 +698,7 @@ function renderRecords() {
   $("k-received-n").textContent = `${rec.length}건` + (krwOnly ? ` · 원화 ${krw(krwOnly)}` : "") + (usdOnly ? ` · 달러 ${usd(usdOnly)}` : "");
   $("records").innerHTML = rec.length
     ? `<tr><th>날짜</th><th>계좌</th><th>종목</th><th>받은 금액</th><th>원화 환산</th><th>적용 환율</th><th>재매수</th><th>수량</th><th>매수가</th><th>메모</th></tr>` +
-      rec.map((r) => `<tr><td>${esc(r.date)}</td><td class="muted">${esc(accById(r.account)?.name || "미국주식")}</td><td>${esc(r.ticker)}</td>
+      rec.map((r) => `<tr><td>${esc(r.date)}</td><td class="muted">${esc(accById(r.account)?.name || usAccountName())}</td><td>${esc(r.ticker)}</td>
         <td>${r.currency === "USD" ? usd(r.amount) : krw(r.amount)}</td>
         <td>${krw(r.krw)}</td>
         <td>${r.currency === "USD" ? r.rate.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) + (r.exactFx ? "" : " (고정)") : "-"}</td>

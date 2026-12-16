@@ -85,17 +85,16 @@
     실질 금리 = 세후 금리 − 물가상승률 (빨간색이면 물가를 못 따라가는 중).</p>
 </section>
 
-<section>
-  <h2>보유 종목 <span class="muted">미국 직접보유</span></h2>
-  <div class="scroll"><table id="holdings"></table></div>
-  <p class="muted">* 지급월은 holdings.yml 의 pay_months(증권사 실제 입금월) 기준입니다.</p>
-</section>
-
 <section id="acc-section">
-  <h2>국내 ETF 계좌 <span class="muted">연금저축 · ISA · 삼성증권</span></h2>
-  <div class="scroll"><table id="acc-table"></table></div>
+  <h2>📂 계좌별 보유 종목</h2>
+  <div class="acct">
+    <h3 id="acct-us-title"></h3>
+    <div class="scroll"><table id="holdings"></table></div>
+    <p class="muted">* 지급월은 holdings.yml 의 pay_months(증권사 실제 입금월) 기준입니다.</p>
+  </div>
+  <div id="acc-tables"></div>
   <p id="acc-note" class="muted"></p>
-  <p class="muted">수량은 data/accounts.yml 에서 고치면 됩니다. 시세는 자동으로 업데이트됩니다.</p>
+  <p class="muted">국내 ETF 계좌 수량은 카톡 알림으로 자동 반영되고, 직접 고칠 땐 data/accounts.yml 을 수정합니다.</p>
 </section>
 
 <section class="grid2">

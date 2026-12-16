@@ -91,3 +91,7 @@ details>summary h2{margin:0;display:inline}
 details[open]>summary h2 #records-sum{display:none}
 details[open]>summary{margin-bottom:10px}
 details>summary:hover h2{color:var(--accent)}
+.acct{margin-top:14px;padding-top:6px;border-top:1px solid var(--line)}
+.acct:first-of-type{border-top:none;margin-top:0}
+.acct h3{margin:6px 0 8px}
+.acct h3 .muted{font-weight:400;font-size:13px;margin-left:6px}

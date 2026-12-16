@@ -13,6 +13,24 @@ routing:
   # 알림을 보낸 증권사로 계좌를 먼저 나눔: [NH투자증권] → broker: nh 계좌, 삼성증권 → broker: samsung 계좌
 
 accounts:
+  - id: isa
+    name: ISA계좌
+    broker: nh
+    monthly_krw: 850000
+    withdraw_tax: 0.099           # 꺼내 쓸 때 세율 가정: 비과세 한도(서민형 400만 원) 초과분 9.9% 분리과세를 보수적으로 전액에 적용
+    holdings:
+      - { ticker: 446720.KS, name: SOL 미국배당다우존스, shares: 3, avg_cost: 12985, weight: 1.0, growth: 0.06 }
+
+  - id: samsung
+    name: 삼성증권(쌀먹용)
+    broker: samsung
+    monthly_krw: 0                # 정기 납입 없음 (분배금은 같은 ETF로 재투자한다고 가정)
+    taxable: true                 # 일반계좌: 분배금이 금융소득종합과세(2천만 원)에 포함
+    div_tax: 0                    # 분배금 원천징수율 — 실제 알림 기준 0원 (ETF 안에서 낸 미국 세금 15%가 국내 15.4%를 거의 상쇄)
+    withdraw_tax: 0
+    holdings:
+      - { ticker: 446720.KS, name: SOL 미국배당다우존스, shares: 167, avg_cost: 11589.24, weight: 1.0, growth: 0.06 }
+
   - id: pension
     name: 연금저축
     broker: nh
@@ -25,21 +43,3 @@ accounts:
     holdings:
       # weight: 월 납입액 중 이 ETF에 넣는 비율, growth: 연 배당·주가 성장률 가정
       - { ticker: 433330.KS, name: SOL 미국S&P500, shares: 0, weight: 1.0, growth: 0.07 }
-
-  - id: isa
-    name: ISA (서민형)
-    broker: nh
-    monthly_krw: 850000
-    withdraw_tax: 0.099           # 꺼내 쓸 때 세율 가정: 비과세 한도(서민형 400만 원) 초과분 9.9% 분리과세를 보수적으로 전액에 적용
-    holdings:
-      - { ticker: 446720.KS, name: SOL 미국배당다우존스, shares: 3, avg_cost: 12985, weight: 1.0, growth: 0.06 }
-
-  - id: samsung
-    name: 삼성증권 (일반)
-    broker: samsung
-    monthly_krw: 0                # 정기 납입 없음 (분배금은 같은 ETF로 재투자한다고 가정)
-    taxable: true                 # 일반계좌: 분배금이 금융소득종합과세(2천만 원)에 포함
-    div_tax: 0                    # 분배금 원천징수율 — 실제 알림 기준 0원 (ETF 안에서 낸 미국 세금 15%가 국내 15.4%를 거의 상쇄)
-    withdraw_tax: 0
-    holdings:
-      - { ticker: 446720.KS, name: SOL 미국배당다우존스, shares: 167, avg_cost: 11589.24, weight: 1.0, growth: 0.06 }
