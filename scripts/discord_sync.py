@@ -27,7 +27,8 @@ STATE = DATA / "discord_state.json"
 KST = dt.timezone(dt.timedelta(hours=9))
 API = "https://discord.com/api/v10"
 DIV_FIELDS = ["date", "ticker", "amount", "currency", "reinvest_ticker", "shares_bought", "price_usd", "memo"]
-TRADE_FIELDS = ["date", "ticker", "side", "qty", "price", "currency", "memo"]
+TRADE_FIELDS = ["date", "ticker", "side", "qty", "price", "currency", "memo", "account"]
+ACCOUNTS = DATA / "accounts.yml"
 
 
 # ── 파싱 ────────────────────────────────────────────────
@@ -75,6 +76,17 @@ def parse_block(block, msg_date):
             return None
         return {"type": "dividend", "date": msg_date, "ticker": ticker, "currency": cur,
                 "amount": num(net), "gross": gross, "tax": tax, "krw_tax": krw_tax, "stock_qty": stock_qty}
+    # 국내주식·ETF 체결 (연금저축·ISA): 계좌번호가 없어 종목코드로 계좌를 찾음
+    if "주문체결" in block and "종목코드" in block:
+        code = grab(r"종목코드\s*:\s*([0-9A-Z]{6})", block)
+        kind = grab(r"체결종류\s*:\s*(\S+)", block) or grab(r"\]\s*(매수|매도)\s*주문체결", block) or ""
+        side = "매수" if "매수" in kind else "매도" if "매도" in kind else None
+        qty = num(grab(r"체결수량\s*:\s*([\d,.]+)", block))
+        price = num(grab(r"체결단가\s*:\s*([\d,.]+)", block))
+        if not (code and side and qty):
+            return None
+        return {"type": "ktrade", "date": msg_date, "code": code, "name": grab(r"종\s*목\s*명\s*:\s*(.+)", block) or code,
+                "side": side, "qty": qty, "price": price, "order": grab(r"주문번호\s*:\s*(\d+)", block) or ""}
     if "매매구분" in block:
         ticker = grab(r"\(([A-Z0-9.\-]+)\s+[A-Z]{2}\)", block)
         side = grab(r"매매구분\s*:\s*(매수|매도)", block)
@@ -96,7 +108,7 @@ def parse_message(text, msg_date):
     ref = override or msg_date
     items, bad = [], 0
     for b in split_blocks(text):
-        if not re.search(r"권리유형|매매구분", b):
+        if not re.search(r"권리유형|매매구분|주문체결", b):
             continue
         it = parse_block(b, ref)
         if it:
@@ -169,10 +181,79 @@ class Holdings:
         HOLDINGS.write_text(self.text, encoding="utf-8")
 
 
-def apply(items, h, divs, trades):
+class Accounts:
+    """data/accounts.yml (연금저축·ISA) 의 보유 수량·평단 갱신 — 주석과 형식은 그대로 둠."""
+
+    def __init__(self):
+        import yaml
+        self.text = ACCOUNTS.read_text(encoding="utf-8") if ACCOUNTS.exists() else ""
+        self.data = yaml.safe_load(self.text) or {} if self.text else {}
+
+    def find(self, code):
+        hits = []
+        for a in self.data.get("accounts", []):
+            for h in a.get("holdings", []):
+                if str(h.get("ticker", "")).split(".")[0] == code:
+                    hits.append((a, h))
+        return hits
+
+    def _line(self, ticker):
+        return re.compile(r"(\{\s*ticker:\s*" + re.escape(ticker) + r"\s*,[^}]*?shares:\s*)([\d.]+)")
+
+    def update(self, ticker, delta, price):
+        m = self._line(ticker).search(self.text)
+        if not m:
+            return None
+        before = float(m[2]); after = max(before + delta, 0)
+        self.text = self._line(ticker).sub(lambda x: x[1] + fmt_qty(after), self.text, count=1)
+        avg_pat = re.compile(r"(\{\s*ticker:\s*" + re.escape(ticker) + r"\s*,[^}]*?avg_cost:\s*)([\d.]+)")
+        old = avg_pat.search(self.text)
+        old_avg = float(old[2]) if old else None
+        new_avg = old_avg
+        if delta > 0 and price:
+            new_avg = ((old_avg if old_avg is not None else price) * before + price * delta) / after if after else price
+            v = f"{new_avg:.2f}".rstrip("0").rstrip(".")
+            if old:
+                self.text = avg_pat.sub(lambda x: x[1] + v, self.text, count=1)
+            else:
+                self.text = self._line(ticker).sub(lambda x: x[0] + f", avg_cost: {v}", self.text, count=1)
+        return before, after, old_avg, new_avg
+
+    def save(self):
+        if self.text:
+            ACCOUNTS.write_text(self.text, encoding="utf-8")
+
+
+def apply_ktrade(it, acc, trades):
+    d, code = it["date"].isoformat(), it["code"]
+    if it["order"] and any(f"주문 {it['order']}" in (r.get("memo") or "") for r in trades):
+        return [f"↩️ {it['name']} {it['side']} (주문 {it['order']}) 은 이미 기록돼 있어 건너뜀"]
+    hits = acc.find(code)
+    if not hits:
+        return [f"⚠️ {it['name']}({code}) 은 연금저축·ISA 표에 없는 종목이라 반영하지 않았어요. 사이트 data/accounts.yml 에 종목을 추가해 주세요."]
+    if len(hits) > 1:
+        return [f"⚠️ {it['name']}({code}) 이 여러 계좌({', '.join(a['name'] for a, _ in hits)})에 있어 어느 계좌인지 알 수 없어요. 수량을 직접 고쳐주세요."]
+    a, h = hits[0]
+    sign = 1 if it["side"] == "매수" else -1
+    res = acc.update(h["ticker"], sign * it["qty"], it["price"])
+    if not res:
+        return [f"⚠️ {it['name']} 수량을 갱신하지 못했어요."]
+    before, after, old_avg, new_avg = res
+    trades.append({"date": d, "ticker": h["ticker"], "side": it["side"], "qty": fmt_qty(it["qty"]),
+                   "price": f"{it['price']:.0f}", "currency": "KRW",
+                   "memo": f"주문 {it['order']}" if it["order"] else "", "account": a.get("id", "")})
+    avg = f" · 평단 {old_avg:,.0f}→**{new_avg:,.0f}원**" if (sign > 0 and old_avg and new_avg) else (f" · 평단 {new_avg:,.0f}원" if sign > 0 and new_avg else "")
+    return [f"{'🟢' if sign > 0 else '🔴'} [{a['name']}] {it['name']} {it['side']} {fmt_qty(it['qty'])}주 @ {it['price']:,.0f}원 ({d})"
+            f" · 보유 {fmt_qty(before)}→**{fmt_qty(after)}주**{avg}"]
+
+
+def apply(items, h, divs, trades, acc=None):
     """항목을 반영하고 결과 문장 목록을 돌려줍니다."""
     out = []
     for it in items:
+        if it["type"] == "ktrade":
+            out += apply_ktrade(it, acc or Accounts(), trades)
+            continue
         d = it["date"].isoformat()
         t = it["ticker"]
         if it["type"] == "dividend":
@@ -340,8 +421,8 @@ def fin_alert(divs, state):
 
 FWD_PREFIX = "📩 카톡 자동 전달"
 
-HELP = ("❓ 읽을 수 있는 알림을 찾지 못했어요. NH투자증권 **해외증권 권리발생 안내**(배당) 또는 "
-        "**해외주식 체결집계 내역 안내**(매수/매도) 카톡을 그대로 붙여넣어 주세요.\n"
+HELP = ("❓ 읽을 수 있는 알림을 찾지 못했어요. NH투자증권 **해외증권 권리발생 안내**(배당), "
+        "**해외주식 체결집계 내역 안내** 또는 **매수/매도 주문체결 알림**(국내 ETF) 카톡을 그대로 붙여넣어 주세요.\n"
         "늦게 붙여넣는 배당 알림은 첫 줄에 `2026-11-10` 처럼 실제 지급일을 적어주세요.")
 
 
@@ -357,12 +438,13 @@ def main():
     msgs = [m for m in dc.messages_after(state.get("last_id"))
             if not m["author"].get("bot") or (m.get("content") or "").startswith(FWD_PREFIX)]
     h = Holdings()
+    acc = Accounts()
     divs, trades = read_csv(DIVIDENDS, DIV_FIELDS), read_csv(TRADES, TRADE_FIELDS)
     changed = False
     for m in msgs:
         ts = dt.datetime.fromisoformat(m["timestamp"].replace("Z", "+00:00")).astimezone(KST).date()
         items, bad = parse_message(dc.text_of(m), ts)
-        lines = apply(items, h, divs, trades) if items else []
+        lines = apply(items, h, divs, trades, acc) if items else []
         changed |= bool(items)
         if items:
             lines += fin_alert(divs, state)
@@ -390,6 +472,7 @@ def main():
         write_csv(DIVIDENDS, DIV_FIELDS, divs)
         write_csv(TRADES, TRADE_FIELDS, trades)
         h.save()
+        acc.save()
     STATE.write_text(json.dumps(state), encoding="utf-8")
 
 
