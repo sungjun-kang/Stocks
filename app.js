@@ -96,6 +96,7 @@ function renderAll() {
   renderRecords();
   renderFinTax();
   renderAssets();
+  renderGrowthBasis();
 }
 
 function renderSummary() {
@@ -274,6 +275,41 @@ function accTax(ac, annualKrw, age) {
     return age != null && age >= 80 ? 0.033 : age != null && age >= 70 ? 0.044 : 0.055;
   }
   return ac.withdraw_tax ?? 0;
+}
+
+// ── 배당성장률 산정 근거 ─────────────────────────────────
+function renderGrowthBasis() {
+  const el = $("growth-basis"); if (!el || !S.market) return;
+  const accName = Object.fromEntries((S.acc?.accounts || []).flatMap((a) => a.holdings.map((h) => [h.ticker, h])));
+  const tickers = [...new Set([...allTickers(), ...accTickers()])];
+  const years = [...new Set(tickers.flatMap((t) => Object.keys(mk(t).div_annual || {})))].sort().slice(-8);
+  const thisYear = String(nowYear);
+  const p1 = (v) => (v == null ? "-" : `${v >= 0 ? "" : ""}${(v * 100).toFixed(1)}%`);
+  const fmtDps = (t, v) => (v == null ? "-" : t.endsWith(".KS") ? Math.round(v).toLocaleString() : v.toFixed(2));
+  const rows = tickers.map((t) => {
+    const d = mk(t), b = d.growth_basis, g5 = d.growth_5y, applied = S.growth[t] ?? 0, h = accName[t];
+    let how;
+    if (h && h.growth != null) {
+      const ann = d.div_annual || {}, ys = Object.keys(ann).filter((y) => y < thisYear).sort();
+      const last2 = ys.slice(-2), r1 = last2.length === 2 && ann[last2[0]] ? ann[last2[1]] / ann[last2[0]] - 1 : null;
+      how = `상장 ${ys[0] || "?"}년이라 5년 이력 부족 → accounts.yml 가정값 ${p1(h.growth)}` + (r1 != null ? ` (참고: ${last2[0]}→${last2[1]} ${p1(r1)})` : "");
+    } else if (g5 == null) how = `배당 이력 5년 미만 → 기본값 ${p1(GROWTH_DEFAULT)}`;
+    else if (g5 > GROWTH_CAP) how = `5년 CAGR ${p1(g5)} → 상한 ${p1(GROWTH_CAP)} 적용`;
+    else if (g5 < GROWTH_FLOOR) how = `5년 CAGR ${p1(g5)} → 하한 ${p1(GROWTH_FLOOR)} 적용`;
+    else how = "5년 CAGR 그대로";
+    const edited = h?.growth == null && g5 != null && Math.abs(applied - Math.min(GROWTH_CAP, Math.max(GROWTH_FLOOR, g5))) > 1e-6;
+    const basis = b ? `${b.start_year} ${fmtDps(t, b.start)} → ${b.end_year} ${fmtDps(t, b.end)}` : "-";
+    const cells = years.map((y) => {
+      const v = (d.div_annual || {})[y], n = (d.div_count || {})[y];
+      const partial = y === thisYear;
+      return `<td class="${partial ? "muted" : ""}" title="${n ? n + "회 지급" : ""}${partial ? " (올해, 진행 중)" : ""}">${fmtDps(t, v)}</td>`;
+    }).join("");
+    return `<tr><td><b>${esc(h?.name || t)}</b>${h ? ` <span class="muted">${esc(t.replace(".KS", ""))}</span>` : ""}</td>
+      <td>${basis}</td><td>${p1(g5)}</td><td><b>${p1(applied)}</b>${edited ? ' <span class="muted">(직접 수정)</span>' : ""}</td>
+      <td class="muted left">${how}</td>${cells}</tr>`;
+  }).join("");
+  el.innerHTML = `<tr><th>종목</th><th>기준 (연 주당배당)</th><th>5년 CAGR</th><th>적용값</th><th class="left">산정 방식</th>
+    ${years.map((y) => `<th>${y}${y === thisYear ? "*" : ""}</th>`).join("")}</tr>${rows}`;
 }
 
 // 보수적 계산: 배당은 '지금까지의 배당성장률'만큼만 매년 증가 (재투자 효과·잔고 전환 가정 없음)

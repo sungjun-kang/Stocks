@@ -62,7 +62,9 @@ def growth_5y(divs):
 
 def fetch(sym):
     t = yf.Ticker(sym)
-    hist = t.history(period="5d")
+    hist = t.history(period="10d").dropna(subset=["Close"])  # 장중·휴장일의 빈 값(NaN) 제외
+    if hist.empty:
+        raise ValueError("가격 없음")
     price = float(hist["Close"].iloc[-1])
     divs = t.dividends
     prev_close = float(hist["Close"].iloc[-2]) if len(hist) > 1 else price
@@ -206,11 +208,24 @@ def main():
     except Exception as e:
         print(f"환율 업데이트 실패: {e}")
 
+    # NaN·무한대가 있으면 사이트가 파일을 못 읽으므로 이전 값으로 대체
+    import math
+
+    def clean(v, old=None):
+        if isinstance(v, float) and not math.isfinite(v):
+            return old if isinstance(old, (int, float)) and math.isfinite(old) else None
+        if isinstance(v, dict):
+            return {k: clean(x, (old or {}).get(k) if isinstance(old, dict) else None) for k, x in v.items()}
+        if isinstance(v, list):
+            return [clean(x) for x in v]
+        return v
+
+    market = {s_: clean(v, prev_t.get(s_)) for s_, v in market.items()}
     MARKET.write_text(json.dumps({
         "updated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
         "tickers": market,
         "notified": sorted(notified)[-200:],
-    }, ensure_ascii=False, indent=2), encoding="utf-8")
+    }, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -98,3 +98,7 @@ details>summary:hover h2{color:var(--accent)}
 .chart-tall{height:340px}
 .real-toggle{display:inline-flex!important;margin:8px 0;font-size:13px;color:var(--muted)}
 .cons-toggle{display:flex!important;margin:0 0 10px;font-size:13px}
+.basis{margin:4px 0 14px;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.basis summary{cursor:pointer;list-style:none;margin-bottom:6px}
+.basis summary::-webkit-details-marker{display:none}
+td.left,th.left{text-align:left;white-space:normal;min-width:220px}

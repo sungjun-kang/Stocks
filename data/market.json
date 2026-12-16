@@ -114,9 +114,9 @@
       "name": "SOL US Dividend Equity"
     },
     "AVGO": {
-      "price": NaN,
+      "price": 349.95,
       "prev_close": 348.12,
-      "change_pct": NaN,
+      "change_pct": 0.53,
       "growth_5y": 0.12633302989831052,
       "freq": 4,
       "pay_months": [
@@ -168,9 +168,9 @@
       "name": "Broadcom Inc."
     },
     "GOOGL": {
-      "price": NaN,
+      "price": 262.57,
       "prev_close": 266.59,
-      "change_pct": NaN,
+      "change_pct": -1.51,
       "growth_5y": null,
       "freq": 4,
       "pay_months": [
@@ -204,9 +204,9 @@
       "name": "Alphabet Inc."
     },
     "MO": {
-      "price": NaN,
+      "price": 73.63,
       "prev_close": 75.9,
-      "change_pct": NaN,
+      "change_pct": -2.99,
       "growth_5y": 0.04117296495987799,
       "freq": 4,
       "pay_months": [
@@ -258,9 +258,9 @@
       "name": "Altria Group, Inc."
     },
     "MSFT": {
-      "price": NaN,
+      "price": 422.28,
       "prev_close": 428.19,
-      "change_pct": NaN,
+      "change_pct": -1.38,
       "growth_5y": 0.10221553083716572,
       "freq": 4,
       "pay_months": [
@@ -312,9 +312,9 @@
       "name": "Microsoft Corporation"
     },
     "SCHD": {
-      "price": NaN,
+      "price": 33.04,
       "prev_close": 33.63,
-      "change_pct": NaN,
+      "change_pct": -1.75,
       "growth_5y": 0.09133283157383043,
       "freq": 4,
       "pay_months": [
@@ -366,9 +366,9 @@
       "name": "Schwab US Dividend Equity ETF"
     },
     "VZ": {
-      "price": NaN,
+      "price": 47.8,
       "prev_close": 48.54,
-      "change_pct": NaN,
+      "change_pct": -1.52,
       "growth_5y": 0.01952198974825703,
       "freq": 4,
       "pay_months": [
