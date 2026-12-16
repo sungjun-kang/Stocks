@@ -41,8 +41,16 @@ def grab(pattern, text):
     return m.group(1).strip() if m else None
 
 
+def add_business_days(d, n):
+    while n:
+        d += dt.timedelta(days=1)
+        if d.weekday() < 5:
+            n -= 1
+    return d
+
+
 def split_blocks(text):
-    parts = re.split(r"(?=\[NH투자증권\])", text)
+    parts = re.split(r"(?=\[(?:NH투자증권|삼성증권)\])", text)
     return [p for p in parts if p.strip()]
 
 
@@ -76,6 +84,30 @@ def parse_block(block, msg_date):
             return None
         return {"type": "dividend", "date": msg_date, "ticker": ticker, "currency": cur,
                 "amount": num(net), "gross": gross, "tax": tax, "krw_tax": krw_tax, "stock_qty": stock_qty}
+    # 국내 ETF 분배금 입금 (삼성증권 <분배금 입금안내>)
+    if "분배금" in block and "세후" in block:
+        name = grab(r"종목명\s*:\s*(.+)", block)
+        net = grab(r"세후\s*분배금액\s*:\s*([\d,]+)", block)
+        if not (name and net):
+            return None
+        bm = re.search(r"기준일\s*:\s*(\d{4})\D+(\d{1,2})\D+(\d{1,2})", block)
+        base = dt.date(int(bm[1]), int(bm[2]), int(bm[3])) if bm else None
+        pay = add_business_days(base, 2) if base else msg_date   # 국내 ETF 분배금은 기준일 + 2영업일 지급
+        return {"type": "kdiv", "date": pay, "base": base, "name": name.strip(), "code": grab(r"종목코드\s*:\s*(\d{6})", block),
+                "net": num(net), "gross": num(grab(r"세전\s*분배금액\s*:\s*([\d,]+)", block)) or num(net),
+                "tax": num(grab(r"세금\s*:\s*([\d,]+)", block))}
+    # 삼성증권 <주식체결안내>: 종목명·수량·가격만 있음 (종목코드·주문번호 없음)
+    if "주식체결안내" in block:
+        m = re.search(r"(매수|매도)\s*([\d,]+)\s*주\s+([\d,]+)\s*원", block)
+        if not m:
+            return None
+        lines = [l.strip() for l in block.splitlines() if l.strip()]
+        name = next((l for l in lines if not re.search(r"\[|체결|\*|^\d|매수|매도", l)), None)
+        seq = grab(r"체결\s*\((\d+)차\)", block) or "1"
+        if not name:
+            return None
+        return {"type": "ktrade", "date": msg_date, "code": None, "name": name, "side": m[1], "qty": num(m[2]),
+                "price": num(m[3]), "order": "", "seq": seq}
     # 국내주식·ETF 체결 (연금저축·ISA): 계좌번호가 없어 종목코드로 계좌를 찾음
     if "주문체결" in block and "종목코드" in block:
         code = grab(r"종목코드\s*:\s*([0-9A-Z]{6})", block)
@@ -109,7 +141,7 @@ def parse_message(text, msg_date):
     broker = "samsung" if "삼성증권" in text else "nh"
     items, bad = [], 0
     for b in split_blocks(text):
-        if not re.search(r"권리유형|매매구분|주문체결", b):
+        if not re.search(r"권리유형|매매구분|주문체결|주식체결안내|분배금", b):
             continue
         it = parse_block(b, ref)
         if it:
@@ -204,6 +236,12 @@ class Accounts:
     def name(self, aid):
         return next((a.get("name", aid) for a in self.accounts() if a.get("id") == aid), aid)
 
+    def find_name(self, name, broker=None):
+        key = re.sub(r"\s+", "", name or "")
+        return [(a, h) for a in self.accounts() for h in (a.get("holdings") or [])
+                if re.sub(r"\s+", "", str(h.get("name", ""))) == key
+                and (broker is None or (a.get("broker") or "nh") == broker)]
+
     def ids(self, broker=None):
         return [a.get("id") for a in self.accounts() if broker is None or (a.get("broker") or "nh") == broker]
 
@@ -280,11 +318,14 @@ class Accounts:
 
 def apply_ktrade(it, acc, trades):
     d, code = it["date"].isoformat(), it["code"]
-    tag = f"주문 {it['order']}" if it["order"] else ""
+    tag = f"주문 {it['order']}" if it["order"] else \
+        (f"체결 {d} {it['side']}{fmt_qty(it['qty'])}@{it['price']:.0f} {it.get('seq', '1')}차" if it.get("seq") else "")
     if tag and any(tag in (r.get("memo") or "") for r in trades):
         return [f"↩️ {it['name']} {it['side']} ({tag}) 은 이미 기록돼 있어 건너뜀"]
     broker = it.get("broker", "nh")
-    hits, note = acc.find(code, broker), ""
+    hits, note = (acc.find(code, broker) if code else acc.find_name(it["name"], broker)), ""
+    if not hits and not code:
+        return [f"⚠️ [{broker}] '{it['name']}' 은 국내 ETF 계좌 표에 없는 종목이라 반영하지 않았어요 (알림에 종목코드가 없어 자동 추가 불가). 종목코드를 알려주시면 추가할게요."]
     if not hits:
         aid, ticker = acc.default_id(broker), f"{code}.KS"
         if not aid or not acc.add_holding(aid, ticker, it["name"]):
@@ -310,6 +351,28 @@ def apply_ktrade(it, acc, trades):
         (f" · 평단 {new_avg:,.0f}원" if sign > 0 and new_avg else "")
     return [f"{'🟢' if sign > 0 else '🔴'} [{acc.name(aid)}] {it['name']} {it['side']} {fmt_qty(it['qty'])}주 @ {it['price']:,.0f}원 ({d})"
             f" · 보유 {fmt_qty(before)}→**{fmt_qty(after)}주**{avg}" + (f" `{tag}`" if tag else "") + note]
+
+
+def apply_kdiv(it, acc, divs):
+    broker = it.get("broker", "nh")
+    hits = acc.find(it["code"], broker) if it.get("code") else acc.find_name(it["name"], broker)
+    if not hits:
+        return [f"⚠️ [{broker}] '{it['name']}' 분배금: 국내 ETF 계좌 표에 없는 종목이라 기록하지 않았어요."]
+    a, h = hits[0]
+    d = it["date"].isoformat()
+    base = it["base"].isoformat() if it.get("base") else ""
+    memo = f"세전 {it['gross']:.0f} 세금 {it['tax']:.0f}" + (f" 기준일 {base}" if base else "")
+    if any(r.get("account") == a["id"] and r["ticker"] == h["ticker"] and base and f"기준일 {base}" in (r.get("memo") or "") for r in divs):
+        return [f"↩️ [{a['name']}] {it['name']} 분배금(기준일 {base})은 이미 기록돼 있어 건너뜀"]
+    # 같은 달 '월 합계'로 넣어둔 기록이 있으면 이 상세 기록으로 교체
+    summ = [r for r in divs if r.get("account") == a["id"] and r["date"][:7] == d[:7] and "월 합계" in (r.get("memo") or "")]
+    replaced = [r for r in summ if abs(num(r["amount"]) - it["net"]) < 1.5]
+    for r in replaced:
+        divs.remove(r)
+    divs.append({"date": d, "ticker": h["ticker"], "amount": f"{it['net']:.0f}", "currency": "KRW",
+                 "reinvest_ticker": h["ticker"], "shares_bought": "", "price_usd": "", "memo": memo, "account": a["id"]})
+    return [f"💰 [{a['name']}] {it['name']} 분배금 {d} · 세후 **{it['net']:,.0f}원** (세전 {it['gross']:,.0f}원, 세금 {it['tax']:,.0f}원)"
+            + (" — 월 합계 기록을 상세 기록으로 교체" if replaced else "")]
 
 
 def move_trade(order, target, acc, trades):
@@ -344,6 +407,9 @@ def apply(items, h, divs, trades, acc=None):
     for it in items:
         if it["type"] == "ktrade":
             out += apply_ktrade(it, acc or Accounts(), trades)
+            continue
+        if it["type"] == "kdiv":
+            out += apply_kdiv(it, acc or Accounts(), divs)
             continue
         d = it["date"].isoformat()
         t = it["ticker"]

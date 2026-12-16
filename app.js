@@ -220,7 +220,7 @@ function simulate(years = 40) {
     for (const [t, q] of buys) st[t].shares += q;
     if (contribUsd && st[contribT]?.price) st[contribT].shares += contribUsd / st[contribT].price;
     for (const ac of acc) {
-      const keep = ac.a.taxable ? 1 - DOMESTIC_DIV_TAX : 1;  // 일반계좌는 15.4% 떼고 재투자
+      const keep = ac.a.taxable ? 1 - (ac.a.div_tax ?? DOMESTIC_DIV_TAX) : 1;  // 일반계좌는 분배금 원천징수 후 재투자
       for (const p of ac.pos) if (p.shares && p.months.includes(cal) && p.price) p.shares += (p.shares * p.dps * keep / p.months.length) / p.price;
       if (cal === 1 && ac.a.reinvest_tax_credit && ac.a.tax_credit_rate && ac.paidThisYear) {
         buy(ac, Math.min(ac.paidThisYear, ac.a.tax_credit_limit_krw || 6e6) * ac.a.tax_credit_rate);
@@ -597,7 +597,10 @@ function grossKrw(r) {
   if (r.account) {
     const a = accById(r.account);
     if (a && !a.taxable) return 0;                       // 연금·ISA 안 분배금은 금융소득종합과세 제외
-    if (a?.taxable) return (+r.amount || 0) / (1 - DOMESTIC_DIV_TAX); // 일반계좌 국내 ETF 분배금(세후 → 세전)
+    if (a?.taxable) {  // 일반계좌 국내 ETF 분배금: 알림의 세전 금액, 없으면 세후 ÷ (1 - 원천징수율)
+      const g = /세전\s*([\d.]+)/.exec(r.memo || "");
+      return g ? +g[1] : (+r.amount || 0) / (1 - (a.div_tax ?? DOMESTIC_DIV_TAX));
+    }
   }
   const n = normRecord(r);
   const m = /세전\s*([\d.]+)/.exec(r.memo || "");
