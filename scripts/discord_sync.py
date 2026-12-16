@@ -181,42 +181,90 @@ class Holdings:
         HOLDINGS.write_text(self.text, encoding="utf-8")
 
 
+ACCOUNT_ALIASES = {"연금": "pension", "연금저축": "pension", "pension": "pension",
+                   "isa": "isa", "아이에스에이": "isa", "isa계좌": "isa"}
+
+
 class Accounts:
-    """data/accounts.yml (연금저축·ISA) 의 보유 수량·평단 갱신 — 주석과 형식은 그대로 둠."""
+    """data/accounts.yml (연금저축·ISA) — 계좌 블록 안의 한 줄만 고쳐서 주석·형식을 그대로 둠."""
 
     def __init__(self):
-        import yaml
         self.text = ACCOUNTS.read_text(encoding="utf-8") if ACCOUNTS.exists() else ""
-        self.data = yaml.safe_load(self.text) or {} if self.text else {}
+        self._reload()
+
+    def _reload(self):
+        import yaml
+        self.data = (yaml.safe_load(self.text) or {}) if self.text else {}
+
+    def accounts(self):
+        return self.data.get("accounts", []) or []
+
+    def name(self, aid):
+        return next((a.get("name", aid) for a in self.accounts() if a.get("id") == aid), aid)
+
+    def default_id(self):
+        ids = [a.get("id") for a in self.accounts()]
+        d = (self.data.get("routing") or {}).get("default_domestic")
+        return d if d in ids else ("isa" if "isa" in ids else (ids[0] if ids else None))
 
     def find(self, code):
-        hits = []
-        for a in self.data.get("accounts", []):
-            for h in a.get("holdings", []):
-                if str(h.get("ticker", "")).split(".")[0] == code:
-                    hits.append((a, h))
-        return hits
+        return [(a, h) for a in self.accounts() for h in (a.get("holdings") or [])
+                if str(h.get("ticker", "")).split(".")[0] == code]
 
-    def _line(self, ticker):
-        return re.compile(r"(\{\s*ticker:\s*" + re.escape(ticker) + r"\s*,[^}]*?shares:\s*)([\d.]+)")
+    def _block(self, aid):
+        lines = self.text.split("\n")
+        start = next((i for i, l in enumerate(lines) if re.match(r"^\s*-\s*id:\s*" + re.escape(aid) + r"\s*(#.*)?$", l)), None)
+        if start is None:
+            return lines, None, None
+        end = next((i for i in range(start + 1, len(lines)) if re.match(r"^\s*-\s*id:", l := lines[i])), len(lines))
+        return lines, start, end
 
-    def update(self, ticker, delta, price):
-        m = self._line(ticker).search(self.text)
-        if not m:
+    def _hline(self, aid, ticker):
+        lines, s, e = self._block(aid)
+        if s is None:
+            return lines, None
+        idx = next((i for i in range(s, e) if re.search(r"\{\s*ticker:\s*" + re.escape(ticker) + r"\s*,", lines[i])), None)
+        return lines, idx
+
+    def add_holding(self, aid, ticker, name):
+        lines, s, e = self._block(aid)
+        if s is None:
+            return False
+        safe = re.sub(r"[,:{}\[\]#*!|>'\"%@`]", " ", name).strip() or ticker
+        row = f"      - {{ ticker: {ticker}, name: {safe}, shares: 0, weight: 0, growth: 0.05 }}"
+        last = max((i for i in range(s, e) if re.search(r"^\s*-\s*\{\s*ticker:", lines[i])), default=None)
+        if last is not None:
+            lines.insert(last + 1, row)
+        else:
+            h = next((i for i in range(s, e) if re.match(r"^\s*holdings:", lines[i])), None)
+            if h is None:
+                lines.insert(e, "    holdings:"); h = e
+            lines[h] = re.sub(r"holdings:.*$", "holdings:", lines[h])
+            lines.insert(h + 1, row)
+        self.text = "\n".join(lines)
+        self._reload()
+        return True
+
+    def update(self, aid, ticker, delta, price):
+        lines, i = self._hline(aid, ticker)
+        if i is None:
             return None
-        before = float(m[2]); after = max(before + delta, 0)
-        self.text = self._line(ticker).sub(lambda x: x[1] + fmt_qty(after), self.text, count=1)
-        avg_pat = re.compile(r"(\{\s*ticker:\s*" + re.escape(ticker) + r"\s*,[^}]*?avg_cost:\s*)([\d.]+)")
-        old = avg_pat.search(self.text)
-        old_avg = float(old[2]) if old else None
+        line = lines[i]
+        m = re.search(r"shares:\s*([\d.]+)", line)
+        before = float(m[1]); after = max(before + delta, 0)
+        line = re.sub(r"(shares:\s*)[\d.]+", lambda x: x[1] + fmt_qty(after), line, count=1)
+        om = re.search(r"avg_cost:\s*([\d.]+)", line)
+        old_avg = float(om[1]) if om else None
         new_avg = old_avg
         if delta > 0 and price:
-            new_avg = ((old_avg if old_avg is not None else price) * before + price * delta) / after if after else price
+            base = old_avg if (old_avg is not None and before > 0) else price
+            new_avg = (base * before + price * delta) / after if after else price
             v = f"{new_avg:.2f}".rstrip("0").rstrip(".")
-            if old:
-                self.text = avg_pat.sub(lambda x: x[1] + v, self.text, count=1)
-            else:
-                self.text = self._line(ticker).sub(lambda x: x[0] + f", avg_cost: {v}", self.text, count=1)
+            line = re.sub(r"(avg_cost:\s*)[\d.]+", lambda x: x[1] + v, line, count=1) if om else \
+                re.sub(r"(shares:\s*[\d.]+)", lambda x: x[1] + f", avg_cost: {v}", line, count=1)
+        lines[i] = line
+        self.text = "\n".join(lines)
+        self._reload()
         return before, after, old_avg, new_avg
 
     def save(self):
@@ -226,25 +274,61 @@ class Accounts:
 
 def apply_ktrade(it, acc, trades):
     d, code = it["date"].isoformat(), it["code"]
-    if it["order"] and any(f"주문 {it['order']}" in (r.get("memo") or "") for r in trades):
-        return [f"↩️ {it['name']} {it['side']} (주문 {it['order']}) 은 이미 기록돼 있어 건너뜀"]
-    hits = acc.find(code)
+    tag = f"주문 {it['order']}" if it["order"] else ""
+    if tag and any(tag in (r.get("memo") or "") for r in trades):
+        return [f"↩️ {it['name']} {it['side']} ({tag}) 은 이미 기록돼 있어 건너뜀"]
+    hits, note = acc.find(code), ""
     if not hits:
-        return [f"⚠️ {it['name']}({code}) 은 연금저축·ISA 표에 없는 종목이라 반영하지 않았어요. 사이트 data/accounts.yml 에 종목을 추가해 주세요."]
-    if len(hits) > 1:
-        return [f"⚠️ {it['name']}({code}) 이 여러 계좌({', '.join(a['name'] for a, _ in hits)})에 있어 어느 계좌인지 알 수 없어요. 수량을 직접 고쳐주세요."]
-    a, h = hits[0]
+        aid, ticker = acc.default_id(), f"{code}.KS"
+        if not aid or not acc.add_holding(aid, ticker, it["name"]):
+            return [f"⚠️ {it['name']}({code}) 을 넣을 계좌가 없어요 (data/accounts.yml 확인)."]
+        note = f"\n🆕 처음 보는 종목이라 **{acc.name(aid)}**에 새로 추가했어요 (시세는 다음 업데이트부터)."
+    elif len(hits) == 1:
+        aid, ticker = hits[0][0]["id"], hits[0][1]["ticker"]
+    else:
+        ids = [a["id"] for a, _ in hits]
+        aid = acc.default_id() if acc.default_id() in ids else ids[0]
+        ticker = next(h["ticker"] for a, h in hits if a["id"] == aid)
+        note = f"\n🔀 {', '.join(acc.name(i) for i in ids)} 모두에 있는 종목이라 **{acc.name(aid)}**에 반영했어요."
+    if note:
+        note += " 다른 계좌라면 이 답글에 `연금` 또는 `ISA` 라고 답장하세요."
     sign = 1 if it["side"] == "매수" else -1
-    res = acc.update(h["ticker"], sign * it["qty"], it["price"])
+    res = acc.update(aid, ticker, sign * it["qty"], it["price"])
     if not res:
         return [f"⚠️ {it['name']} 수량을 갱신하지 못했어요."]
     before, after, old_avg, new_avg = res
-    trades.append({"date": d, "ticker": h["ticker"], "side": it["side"], "qty": fmt_qty(it["qty"]),
-                   "price": f"{it['price']:.0f}", "currency": "KRW",
-                   "memo": f"주문 {it['order']}" if it["order"] else "", "account": a.get("id", "")})
-    avg = f" · 평단 {old_avg:,.0f}→**{new_avg:,.0f}원**" if (sign > 0 and old_avg and new_avg) else (f" · 평단 {new_avg:,.0f}원" if sign > 0 and new_avg else "")
-    return [f"{'🟢' if sign > 0 else '🔴'} [{a['name']}] {it['name']} {it['side']} {fmt_qty(it['qty'])}주 @ {it['price']:,.0f}원 ({d})"
-            f" · 보유 {fmt_qty(before)}→**{fmt_qty(after)}주**{avg}"]
+    trades.append({"date": d, "ticker": ticker, "side": it["side"], "qty": fmt_qty(it["qty"]),
+                   "price": f"{it['price']:.0f}", "currency": "KRW", "memo": tag, "account": aid})
+    avg = f" · 평단 {old_avg:,.0f}→**{new_avg:,.0f}원**" if (sign > 0 and old_avg and before > 0) else \
+        (f" · 평단 {new_avg:,.0f}원" if sign > 0 and new_avg else "")
+    return [f"{'🟢' if sign > 0 else '🔴'} [{acc.name(aid)}] {it['name']} {it['side']} {fmt_qty(it['qty'])}주 @ {it['price']:,.0f}원 ({d})"
+            f" · 보유 {fmt_qty(before)}→**{fmt_qty(after)}주**{avg}" + (f" `{tag}`" if tag else "") + note]
+
+
+def move_trade(order, target, acc, trades):
+    """봇 답글에 '연금'/'ISA' 라고 답장하면 그 주문을 다른 계좌로 옮김."""
+    tag = f"주문 {order}"
+    rows = [r for r in trades if tag in (r.get("memo") or "")]
+    if not rows:
+        return [f"⚠️ {tag} 기록을 찾지 못했어요."]
+    if target not in [a.get("id") for a in acc.accounts()]:
+        return [f"⚠️ '{target}' 계좌가 data/accounts.yml 에 없어요."]
+    out = []
+    for r in rows:
+        src, t, q, price = r.get("account") or "", r["ticker"], num(r["qty"]), num(r["price"])
+        if src == target:
+            out.append(f"↩️ {tag} 은 이미 **{acc.name(target)}** 기록이에요."); continue
+        sign = 1 if r["side"] == "매수" else -1
+        name = next((h.get("name", t) for a, h in acc.find(t.split(".")[0]) if a["id"] == src), t)
+        moved_from = acc.update(src, t, -sign * q, None) if src else None
+        if acc._hline(target, t)[1] is None:
+            acc.add_holding(target, t, name)
+        res = acc.update(target, t, sign * q, price)
+        r["account"] = target
+        out.append(f"🔁 {tag} {name} {fmt_qty(q)}주: **{acc.name(src) if src else '?'} → {acc.name(target)}**"
+                   + (f" · {acc.name(src)} {fmt_qty(moved_from[0])}→{fmt_qty(moved_from[1])}주" if moved_from else "")
+                   + (f" · {acc.name(target)} {fmt_qty(res[0])}→{fmt_qty(res[1])}주" if res else ""))
+    return out
 
 
 def apply(items, h, divs, trades, acc=None):
@@ -443,7 +527,20 @@ def main():
     changed = False
     for m in msgs:
         ts = dt.datetime.fromisoformat(m["timestamp"].replace("Z", "+00:00")).astimezone(KST).date()
-        items, bad = parse_message(dc.text_of(m), ts)
+        text = dc.text_of(m)
+        ref = m.get("referenced_message") or {}
+        target = ACCOUNT_ALIASES.get(re.sub(r"\s+", "", text).lower())
+        om = re.search(r"주문 (\d+)", ref.get("content") or "")
+        if target and om and (ref.get("author") or {}).get("bot"):
+            lines = move_trade(om[1], target, acc, trades)
+            changed = True
+            try:
+                dc.unreact(m["id"], "👀"); dc.react(m["id"], "✅"); dc.reply(m["id"], "\n".join(lines))
+            except RuntimeError as e:
+                print(e)
+            state["last_id"] = m["id"]
+            continue
+        items, bad = parse_message(text, ts)
         lines = apply(items, h, divs, trades, acc) if items else []
         changed |= bool(items)
         if items:
