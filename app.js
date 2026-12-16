@@ -203,7 +203,8 @@ function simulate(years = 40) {
     const accs = {};
     for (const ac of acc) accs[ac.a.id] = {
       dist: ac.pos.reduce((s, p) => s + p.shares * p.dps, 0), value: ac.pos.reduce((s, p) => s + p.shares * p.price, 0) };
-    return { m, dNet: net * F, dGross: gross * F, dValue: v * F, acc: accs };
+    const tGross = acc.filter((ac) => ac.a.taxable).reduce((s, ac) => s + accs[ac.a.id].dist, 0);
+    return { m, dNet: net * F, dGross: gross * F, dValue: v * F, acc: accs, tGross };
   };
   const out = [snap(0)];
   const startMonth = new Date().getMonth();
@@ -219,7 +220,8 @@ function simulate(years = 40) {
     for (const [t, q] of buys) st[t].shares += q;
     if (contribUsd && st[contribT]?.price) st[contribT].shares += contribUsd / st[contribT].price;
     for (const ac of acc) {
-      for (const p of ac.pos) if (p.shares && p.months.includes(cal) && p.price) p.shares += (p.shares * p.dps / p.months.length) / p.price;
+      const keep = ac.a.taxable ? 1 - DOMESTIC_DIV_TAX : 1;  // 일반계좌는 15.4% 떼고 재투자
+      for (const p of ac.pos) if (p.shares && p.months.includes(cal) && p.price) p.shares += (p.shares * p.dps * keep / p.months.length) / p.price;
       if (cal === 1 && ac.a.reinvest_tax_credit && ac.a.tax_credit_rate && ac.paidThisYear) {
         buy(ac, Math.min(ac.paidThisYear, ac.a.tax_credit_limit_krw || 6e6) * ac.a.tax_credit_rate);
         ac.paidThisYear = 0;
@@ -241,6 +243,7 @@ function simulate(years = 40) {
   return out;
 }
 
+const DOMESTIC_DIV_TAX = 0.154;  // 국내 상장 ETF 분배금 배당소득세 (일반계좌)
 // 계좌에서 꺼내 쓸 때 세율: 연금저축은 나이별 연금소득세(연 1,500만 원 초과 시 16.5% 분리과세), 그 외는 withdraw_tax
 const PENSION_SEP_LIMIT = 15000000;
 function accTax(ac, annualKrw, age) {
@@ -290,7 +293,7 @@ function renderProjection() {
     options: { scales: { y: { ticks: { callback: (v) => man(v) } } },
       plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${krw(c.raw)}` } } } } });
   const p = accs.find((a) => a.withdraw_age);
-  $("proj-note").textContent = "미국주식 + 연금저축 + ISA 합계" + (p ? ` · ${p.name}은 ${p.withdraw_age}세(${S.acc.birth_year + p.withdraw_age}년)부터 합계에 포함` : "");
+  $("proj-note").textContent = "미국주식 + 국내 ETF 계좌(연금저축·ISA·삼성증권) 합계" + (p ? ` · ${p.name}은 ${p.withdraw_age}세(${S.acc.birth_year + p.withdraw_age}년)부터 합계에 포함` : "");
 }
 
 // ── 목표 달성 진행률 ─────────────────────────────────────
@@ -554,7 +557,7 @@ function renderAssets() {
   $("k-value").textContent = krw(stockV);
 
   // 자산 구성
-  $("asset-mix").innerHTML = [["미국주식", usV], ["연금·ISA", accV], ["현금 (예금·적금·비상금)", depV]].map(([n, v], i) =>
+  $("asset-mix").innerHTML = [["미국주식", usV], ["국내 ETF (연금·ISA·삼성)", accV], ["현금 (예금·적금·비상금)", depV]].map(([n, v], i) =>
     `<div><span class="dot" style="background:${COLORS[i]}"></span>${n} <b>${krw(v)}</b> <span class="muted">${total ? ((v / total) * 100).toFixed(1) : 0}%</span></div>`).join("")
     + `<div>총 자산 <b>${krw(total)}</b></div>`;
 
@@ -583,13 +586,19 @@ function renderAssets() {
     <span class="${cashRate >= cpi ? "ok" : "danger"}">${sign(cashRate - cpi)}${((cashRate - cpi) * 100).toFixed(2)}%p</span>
     (현금 비중이 커질수록 총 자산 수익률이 낮아져요)` : "";
   $("infl-note").textContent = `기준값: 기준금리 ${(bm.base_rate * 100).toFixed(2)}%, 소비자물가 ${(cpi * 100).toFixed(1)}% (${ymd(bm.updated) || "-"} 기준, data/assets.yml). `
-    + "총 자산 = 주식(미국주식 + 연금·ISA) + 현금(예금·적금·비상금). 기대 수익률은 세후 배당·이자 + 배당 성장(주가가 배당만큼 오른다고 가정), 현금은 이자만. 배당 성장률은 '종목별 연 배당성장률' 설정의 배당금 가중 평균."
+    + "총 자산 = 주식(미국주식 + 국내 ETF 계좌) + 현금(예금·적금·비상금). 기대 수익률은 세후 배당·이자 + 배당 성장(주가가 배당만큼 오른다고 가정), 현금은 이자만. 배당 성장률은 '종목별 연 배당성장률' 설정의 배당금 가중 평균."
     + (depV ? "" : " 예금이 0원이라 주식만 기준으로 계산됐어요.");
 }
 
 // ── 금융소득종합과세 (일반계좌 이자·배당 세전 연 2천만 원) ─────────
 const FIN_LIMIT = 20000000, FIN_WARN = 15000000;
+const accById = (id) => (S.acc?.accounts || []).find((a) => a.id === id);
 function grossKrw(r) {
+  if (r.account) {
+    const a = accById(r.account);
+    if (a && !a.taxable) return 0;                       // 연금·ISA 안 분배금은 금융소득종합과세 제외
+    if (a?.taxable) return (+r.amount || 0) / (1 - DOMESTIC_DIV_TAX); // 일반계좌 국내 ETF 분배금(세후 → 세전)
+  }
   const n = normRecord(r);
   const m = /세전\s*([\d.]+)/.exec(r.memo || "");
   if (n.currency === "USD") return (m ? +m[1] : n.amount / (1 - tax())) * n.rate;
@@ -609,10 +618,19 @@ function renderFinTax() {
       rest += per;
     }
   }
+  for (const a of (S.acc?.accounts || []).filter((x) => x.taxable)) for (const h of a.holdings) {
+    const months = mk(h.ticker).pay_months?.length ? mk(h.ticker).pay_months : [];
+    const per = months.length ? (+h.shares || 0) * dpsOf(h.ticker) / months.length : 0;
+    for (const mm of months) {
+      if (mm < mon) continue;
+      if (mm === mon && recs.some((r) => r.account === a.id && +r.date.slice(5, 7) === mon)) continue;
+      rest += per;
+    }
+  }
   const est = ytd + rest, p = Math.min(100, (est / FIN_LIMIT) * 100), pY = Math.min(100, (ytd / FIN_LIMIT) * 100);
   const level = est >= FIN_LIMIT ? "danger" : est >= FIN_WARN ? "warn" : "ok";
   // 미래: 미국주식 세전 배당 + 기타 금융소득이 처음 1,500만/2,000만을 넘는 해
-  const first = (lim) => { for (const r of S.sim || []) if (r.dGross + other >= lim) return r.m / 12; return null; };
+  const first = (lim) => { for (const r of S.sim || []) if (r.dGross + (r.tGross || 0) + other >= lim) return r.m / 12; return null; };
   const y15 = first(FIN_WARN), y20 = first(FIN_LIMIT);
   $("fin").innerHTML = `
     <div class="goal-top"><b>${year}년 금융소득 (세전)</b><span class="${level}">${level === "danger" ? "⛔ 2천만 원 초과 예상" : level === "warn" ? "⚠️ 1,500만 원 초과 — 주의" : "✅ 여유"}</span></div>
@@ -656,8 +674,8 @@ function renderRecords() {
   if ($("records-sum")) $("records-sum").textContent = `${rec.length}건 · ${krw(totalKrw)} (펼치기 ▾)`;
   $("k-received-n").textContent = `${rec.length}건` + (krwOnly ? ` · 원화 ${krw(krwOnly)}` : "") + (usdOnly ? ` · 달러 ${usd(usdOnly)}` : "");
   $("records").innerHTML = rec.length
-    ? `<tr><th>날짜</th><th>종목</th><th>받은 금액</th><th>원화 환산</th><th>적용 환율</th><th>재매수</th><th>수량</th><th>매수가</th><th>메모</th></tr>` +
-      rec.map((r) => `<tr><td>${esc(r.date)}</td><td>${esc(r.ticker)}</td>
+    ? `<tr><th>날짜</th><th>계좌</th><th>종목</th><th>받은 금액</th><th>원화 환산</th><th>적용 환율</th><th>재매수</th><th>수량</th><th>매수가</th><th>메모</th></tr>` +
+      rec.map((r) => `<tr><td>${esc(r.date)}</td><td class="muted">${esc(accById(r.account)?.name || "미국주식")}</td><td>${esc(r.ticker)}</td>
         <td>${r.currency === "USD" ? usd(r.amount) : krw(r.amount)}</td>
         <td>${krw(r.krw)}</td>
         <td>${r.currency === "USD" ? r.rate.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) + (r.exactFx ? "" : " (고정)") : "-"}</td>

@@ -26,7 +26,7 @@ TRADES = DATA / "trades.csv"
 STATE = DATA / "discord_state.json"
 KST = dt.timezone(dt.timedelta(hours=9))
 API = "https://discord.com/api/v10"
-DIV_FIELDS = ["date", "ticker", "amount", "currency", "reinvest_ticker", "shares_bought", "price_usd", "memo"]
+DIV_FIELDS = ["date", "ticker", "amount", "currency", "reinvest_ticker", "shares_bought", "price_usd", "memo", "account"]
 TRADE_FIELDS = ["date", "ticker", "side", "qty", "price", "currency", "memo", "account"]
 ACCOUNTS = DATA / "accounts.yml"
 
@@ -106,12 +106,14 @@ def parse_message(text, msg_date):
     """반환: (인식한 항목 목록, 못 읽은 블록 수)"""
     override = date_override(text)
     ref = override or msg_date
+    broker = "samsung" if "삼성증권" in text else "nh"
     items, bad = [], 0
     for b in split_blocks(text):
         if not re.search(r"권리유형|매매구분|주문체결", b):
             continue
         it = parse_block(b, ref)
         if it:
+            it["broker"] = broker
             items.append(it)
         else:
             bad += 1
@@ -202,14 +204,18 @@ class Accounts:
     def name(self, aid):
         return next((a.get("name", aid) for a in self.accounts() if a.get("id") == aid), aid)
 
-    def default_id(self):
-        ids = [a.get("id") for a in self.accounts()]
+    def ids(self, broker=None):
+        return [a.get("id") for a in self.accounts() if broker is None or (a.get("broker") or "nh") == broker]
+
+    def default_id(self, broker="nh"):
+        ids = self.ids(broker)
         d = (self.data.get("routing") or {}).get("default_domestic")
         return d if d in ids else ("isa" if "isa" in ids else (ids[0] if ids else None))
 
-    def find(self, code):
+    def find(self, code, broker=None):
         return [(a, h) for a in self.accounts() for h in (a.get("holdings") or [])
-                if str(h.get("ticker", "")).split(".")[0] == code]
+                if str(h.get("ticker", "")).split(".")[0] == code
+                and (broker is None or (a.get("broker") or "nh") == broker)]
 
     def _block(self, aid):
         lines = self.text.split("\n")
@@ -277,9 +283,10 @@ def apply_ktrade(it, acc, trades):
     tag = f"주문 {it['order']}" if it["order"] else ""
     if tag and any(tag in (r.get("memo") or "") for r in trades):
         return [f"↩️ {it['name']} {it['side']} ({tag}) 은 이미 기록돼 있어 건너뜀"]
-    hits, note = acc.find(code), ""
+    broker = it.get("broker", "nh")
+    hits, note = acc.find(code, broker), ""
     if not hits:
-        aid, ticker = acc.default_id(), f"{code}.KS"
+        aid, ticker = acc.default_id(broker), f"{code}.KS"
         if not aid or not acc.add_holding(aid, ticker, it["name"]):
             return [f"⚠️ {it['name']}({code}) 을 넣을 계좌가 없어요 (data/accounts.yml 확인)."]
         note = f"\n🆕 처음 보는 종목이라 **{acc.name(aid)}**에 새로 추가했어요 (시세는 다음 업데이트부터)."
@@ -287,7 +294,7 @@ def apply_ktrade(it, acc, trades):
         aid, ticker = hits[0][0]["id"], hits[0][1]["ticker"]
     else:
         ids = [a["id"] for a, _ in hits]
-        aid = acc.default_id() if acc.default_id() in ids else ids[0]
+        aid = acc.default_id(broker) if acc.default_id(broker) in ids else ids[0]
         ticker = next(h["ticker"] for a, h in hits if a["id"] == aid)
         note = f"\n🔀 {', '.join(acc.name(i) for i in ids)} 모두에 있는 종목이라 **{acc.name(aid)}**에 반영했어요."
     if note:

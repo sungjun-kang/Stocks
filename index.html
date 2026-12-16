@@ -42,7 +42,7 @@
 
 <section class="kpis">
   <div class="kpi kpi-total"><label>총 자산 <span class="muted">주식 + 현금</span></label><b id="k-total">-</b><small id="k-total-sub"></small></div>
-  <div class="kpi"><label>주식 평가액 <span class="muted">미국주식 + 연금·ISA</span></label><b id="k-value">-</b><small id="k-value-usd"></small></div>
+  <div class="kpi"><label>주식 평가액 <span class="muted">미국주식 + 국내 ETF</span></label><b id="k-value">-</b><small id="k-value-usd"></small></div>
   <div class="kpi"><label>연 예상 배당 (세후)</label><b id="k-annual">-</b><small id="k-annual-usd"></small></div>
   <div class="kpi"><label>월 평균 배당 (세후)</label><b id="k-monthly">-</b><small id="k-yield"></small></div>
   <div class="kpi"><label>누적 수령 배당</label><b id="k-received">-</b><small id="k-received-n"></small></div>
@@ -59,7 +59,7 @@
     <h2>🧾 금융소득종합과세 (연 2,000만 원)</h2>
     <div id="fin"></div>
     <p class="muted">일반계좌의 이자·배당(세전) 합계가 연 2,000만 원을 넘으면 초과분이 다른 소득과 합산 과세되고, 은퇴 후 건강보험료에도 반영됩니다.
-      연금저축·ISA 안의 분배금은 포함되지 않습니다. 예금 이자(data/assets.yml)는 자동으로 합산됩니다. 달러 배당은 지급일 환율로 환산하며, 예금 이자 등은 data/accounts.yml 의 other_financial_income_krw 에 적어주세요.</p>
+      연금저축·ISA 안의 분배금은 포함되지 않고, 삼성증권 같은 일반계좌의 국내 ETF 분배금은 포함됩니다. 예금 이자(data/assets.yml)는 자동으로 합산됩니다. 달러 배당은 지급일 환율로 환산하며, 예금 이자 등은 data/accounts.yml 의 other_financial_income_krw 에 적어주세요.</p>
   </div>
 </section>
 
@@ -92,7 +92,7 @@
 </section>
 
 <section id="acc-section">
-  <h2>연금저축 · ISA</h2>
+  <h2>국내 ETF 계좌 <span class="muted">연금저축 · ISA · 삼성증권</span></h2>
   <div class="scroll"><table id="acc-table"></table></div>
   <p id="acc-note" class="muted"></p>
   <p class="muted">수량은 data/accounts.yml 에서 고치면 됩니다. 시세는 자동으로 업데이트됩니다.</p>

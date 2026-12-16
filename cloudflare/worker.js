@@ -47,7 +47,7 @@ async function kakao(request, env, url, ctx) {
   let body = (await request.text()).replace(/\r/g, "").trim();
   // JSON으로 보내도 받기 ({"text": "..."} 또는 {"title": "...", "text": "..."})
   try { const j = JSON.parse(body); if (j && typeof j === "object") body = [j.title, j.text || j.content].filter(Boolean).join("\n"); } catch {}
-  if (!/권리유형|매매구분|NH투자증권/.test(body)) return text("ignored (not an NH alert)");
+  if (!/권리유형|매매구분|NH투자증권|삼성증권/.test(body)) return text("ignored (not a broker alert)");
   const content = `${FWD_PREFIX}\n${body}`.slice(0, 1990);
   const headers = { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "User-Agent": "DiscordBot (dividend-tracker, 1.0)", "Content-Type": "application/json" };
   // 같은 알림이 여러 번 오면(알림 갱신 등) 한 번만 올림
