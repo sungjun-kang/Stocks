@@ -36,8 +36,14 @@ export default {
 const text = (body, status = 200) => new Response(body, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
 
 async function kakao(request, env, url, ctx) {
+  const keyOk = !!env.KAKAO_KEY && url.searchParams.get("key") === env.KAKAO_KEY;
+  // 브라우저로 이 주소를 열면 설정 확인만 함 (아무것도 기록하지 않음)
+  if (request.method === "GET") {
+    if (!env.KAKAO_KEY) return text("⚠️ Cloudflare에 KAKAO_KEY 가 등록되지 않았어요 (Settings → Variables and Secrets)");
+    return text(keyOk ? "✅ 키 확인 완료 — MacroDroid에 이 주소를 그대로 쓰면 돼요" : "❌ 키가 맞지 않아요", keyOk ? 200 : 403);
+  }
   if (request.method !== "POST") return text("POST only", 405);
-  if (!env.KAKAO_KEY || url.searchParams.get("key") !== env.KAKAO_KEY) return text("forbidden", 403);
+  if (!keyOk) return text("forbidden", 403);
   let body = (await request.text()).replace(/\r/g, "").trim();
   // JSON으로 보내도 받기 ({"text": "..."} 또는 {"title": "...", "text": "..."})
   try { const j = JSON.parse(body); if (j && typeof j === "object") body = [j.title, j.text || j.content].filter(Boolean).join("\n"); } catch {}
