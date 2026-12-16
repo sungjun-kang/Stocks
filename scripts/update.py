@@ -101,6 +101,14 @@ def fetch(sym):
         # 최근 배당 × 연 지급횟수 = 선행 연배당 (최근 인상분 반영)
         out["dps_forward"] = round(out["last_amount"] * freq, 4)
         out["growth_5y"] = growth_5y(divs)
+        # 산정 근거: 연도별 주당 배당 합계(최근 8년)와 CAGR 계산에 쓴 시작·끝 연도
+        annual = divs.groupby(divs.index.year).sum()
+        out["div_annual"] = {str(int(y)): round(float(v), 4) for y, v in annual.items() if y >= today.year - 8}
+        out["div_count"] = {str(int(y)): int(c) for y, c in divs.groupby(divs.index.year).count().items() if y >= today.year - 8}
+        end_y, start_y = today.year - 1, today.year - 6
+        if end_y in annual and start_y in annual:
+            out["growth_basis"] = {"start_year": int(start_y), "start": round(float(annual[start_y]), 4),
+                                   "end_year": int(end_y), "end": round(float(annual[end_y]), 4)}
     try:
         out["name"] = t.info.get("shortName") or sym
     except Exception:
