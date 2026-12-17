@@ -1,10 +1,60 @@
 {
-  "updated": "2026-12-17T03:19+00:00",
+  "updated": "2026-12-17T04:21+00:00",
   "tickers": {
+    "360750.KS": {
+      "price": 23475.0,
+      "prev_close": 23220.0,
+      "change_pct": 1.1,
+      "growth_5y": 0.8928720334405797,
+      "freq": 4,
+      "pay_months": [
+        1,
+        4,
+        7,
+        10
+      ],
+      "dps_forward": 240.0,
+      "dps_ttm": 253.0,
+      "last_ex": "2026-10-29",
+      "last_amount": 60.0,
+      "next_ex": null,
+      "next_pay": null,
+      "ex_months": [
+        1,
+        4,
+        7,
+        10
+      ],
+      "div_annual": {
+        "2020": 10.0,
+        "2021": 110.0,
+        "2022": 120.0,
+        "2023": 200.0,
+        "2024": 253.0,
+        "2025": 243.0,
+        "2026": 253.0
+      },
+      "div_count": {
+        "2020": 1,
+        "2021": 4,
+        "2022": 3,
+        "2023": 4,
+        "2024": 4,
+        "2025": 4,
+        "2026": 4
+      },
+      "growth_basis": {
+        "start_year": 2020,
+        "start": 10.0,
+        "end_year": 2025,
+        "end": 243.0
+      },
+      "name": "TIGER S&P500"
+    },
     "433330.KS": {
-      "price": 19615.0,
+      "price": 19610.0,
       "prev_close": 19405.0,
-      "change_pct": 1.08,
+      "change_pct": 1.06,
       "growth_5y": null,
       "freq": 12,
       "pay_months": [
