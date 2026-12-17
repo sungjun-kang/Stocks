@@ -1,3 +1,4 @@
 date,ticker,side,qty,price,currency,memo,account
 2026-10-12,MO,매수,3,72,USD,,
 2026-12-16,446720.KS,매수,3,12985,KRW,주문 0001182632,isa
+2026-12-17,446720.KS,매도,3,13050,KRW,주문 0002899684,isa
