@@ -19,8 +19,8 @@ accounts:
     monthly_krw: 850000
     withdraw_tax: 0.099           # 꺼내 쓸 때 세율 가정: 비과세 한도(서민형 400만 원) 초과분 9.9% 분리과세를 보수적으로 전액에 적용
     holdings:
-      - { ticker: 446720.KS, name: SOL 미국배당다우존스, shares: 0, avg_cost: 12985, weight: 1.0, growth: 0.06 }
-      - { ticker: 360750.KS, name: TIGER 미국S&P500, shares: 2, avg_cost: 23470, weight: 0, growth: 0.05 }
+      - { ticker: 446720.KS, name: SOL 미국배당다우존스, shares: 0, avg_cost: 12985, weight: 0, growth: 0.06 }
+      - { ticker: 360750.KS, name: TIGER 미국S&P500, shares: 2, avg_cost: 23470, weight: 1.0, growth: 0.05 }
 
   - id: samsung
     name: 삼성증권(쌀먹용)
