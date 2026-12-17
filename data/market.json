@@ -1,10 +1,10 @@
 {
-  "updated": "2026-12-17T04:21+00:00",
+  "updated": "2026-12-17T13:17+00:00",
   "tickers": {
     "360750.KS": {
-      "price": 23475.0,
+      "price": 23430.0,
       "prev_close": 23220.0,
-      "change_pct": 1.1,
+      "change_pct": 0.9,
       "growth_5y": 0.8928720334405797,
       "freq": 4,
       "pay_months": [
@@ -52,9 +52,9 @@
       "name": "TIGER S&P500"
     },
     "433330.KS": {
-      "price": 19610.0,
+      "price": 19575.0,
       "prev_close": 19405.0,
-      "change_pct": 1.06,
+      "change_pct": 0.88,
       "growth_5y": null,
       "freq": 12,
       "pay_months": [
@@ -108,9 +108,9 @@
       "name": "SOL S&P500"
     },
     "446720.KS": {
-      "price": 13060.0,
+      "price": 13025.0,
       "prev_close": 12990.0,
-      "change_pct": 0.54,
+      "change_pct": 0.27,
       "growth_5y": null,
       "freq": 12,
       "pay_months": [
