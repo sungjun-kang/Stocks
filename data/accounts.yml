@@ -35,12 +35,13 @@ accounts:
   - id: pension
     name: 연금저축
     broker: nh
-    monthly_krw: 500000           # 월 납입액
+    monthly_krw: 0                # 월급 납입 없음 — 미국주식 배당 전액을 이체 (holdings.yml의 dividends_to)
     tax_credit_rate: 0.165        # 세액공제율 (총급여 5,500만 원 이하 16.5%, 초과 13.2%)
     tax_credit_limit_krw: 6000000 # 세액공제 대상 연 납입 한도
     reinvest_tax_credit: true     # 연말정산 환급액을 다음 해 1월 이 계좌에 추가 납입
     withdraw_age: 55              # 이 나이부터 연금 수령 가능 (그 전 현금흐름은 목표 계산에서 제외)
     pension_tax: true             # 수령 시 연금소득세: 55~69세 5.5%, 70~79세 4.4%, 80세~ 3.3%, 연 1,500만 원 초과 시 16.5% 분리과세로 계산
     holdings:
-      # weight: 월 납입액 중 이 ETF에 넣는 비율, growth: 연 배당·주가 성장률 가정
-      - { ticker: 433330.KS, name: SOL 미국S&P500, shares: 0, weight: 1.0, growth: 0.07 }
+      # weight: 납입액(배당 이체 포함) 중 이 ETF에 넣는 비율, growth: 연 배당·주가 성장률 가정
+      - { ticker: 446720.KS, name: SOL 미국배당다우존스, shares: 0, weight: 1.0, growth: 0.06 }
+      - { ticker: 433330.KS, name: SOL 미국S&P500, shares: 0, weight: 0, growth: 0.07 }

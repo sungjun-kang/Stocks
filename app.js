@@ -112,7 +112,7 @@ function renderSummary() {
     return `<tr><td><b>${h.ticker}</b> <span class="muted">${d.name || ""}</span></td><td>${h.shares}</td>
       <td>${h.avg_cost ? usd(+h.avg_cost) : "-"}</td><td>${usd(d.price || 0)}</td><td class="${(d.change_pct || 0) > 0 ? "up" : (d.change_pct || 0) < 0 ? "down" : ""}">${d.change_pct == null ? "-" : (d.change_pct > 0 ? "+" : "") + d.change_pct.toFixed(2) + "%"}</td><td>${krw(v * fx())}</td>${plCell}<td>${h.avg_cost && d.dps_forward ? pct(d.dps_forward / h.avg_cost) : "-"}</td><td>${usd(d.dps_forward || 0)}</td>
       <td>${d.price ? pct((d.dps_forward || 0) / d.price) : "-"}</td><td>${krw(a * fx())}</td>
-      <td>${payMonths(h.ticker).join("·")}월</td><td>${pct(d.growth_5y)}</td><td>${h.reinvest || h.ticker}</td>
+      <td>${payMonths(h.ticker).join("·")}월</td><td>${pct(d.growth_5y)}</td><td>${divTo() ? `→ ${esc(divTo().name)}` : h.reinvest || h.ticker}</td>
       <td>${d.next_pay || d.next_ex || "-"}</td></tr>`;
   });
   $("holdings").innerHTML = `<tr><th>종목</th><th>수량</th><th>평단</th><th>주가</th><th>일간</th><th>평가액</th><th>평가손익</th><th>수익률</th><th title="평단 기준 배당률">YOC</th><th>주당 연배당</th><th>배당률</th>
@@ -159,6 +159,10 @@ const yearLabel = (y) => { const a = ageAt(nowYear + y); return `${nowYear + y}�
 const man = (v) => (Math.round(v / 10000)).toLocaleString("ko-KR") + "만";
 
 const usAccountName = () => S.cfg?.account_name || "미국주식";
+// 미국주식 세후 배당을 재매수 대신 보낼 계좌 (holdings.yml dividends_to)
+const divTo = () => (S.cfg?.dividends_to && S.acc?.accounts.find((a) => a.id === S.cfg.dividends_to)) || null;
+const usNetAnnualKrw = () => S.cfg.holdings.reduce((s, h) => s + h.shares * (mk(h.ticker).dps_forward || 0), 0) * (1 - tax()) * fx();
+const accYearly = (a) => accMonthly(a) * 12 + (divTo()?.id === a.id ? usNetAnnualKrw() : 0);
 const signed = (v, f) => `${v > 0 ? "+" : v < 0 ? "-" : ""}${f(Math.abs(v))}`;
 const cls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
 
@@ -183,9 +187,12 @@ function renderAccounts() {
         <td>${accMonthly(a) ? krw(accMonthly(a) * w) : "-"}</td><td>${krw(dv)}</td></tr>`;
     }).join("");
     const pl = tcv - tc;
-    const title = `${esc(a.name)} <span class="muted">평가액 ${krw(tv)}${tc ? ` · 손익 <span class="${cls(pl)}">${signed(pl, krw)} (${signed((pl / tc) * 100, (x) => x.toFixed(2) + "%")})</span>` : ""}${accMonthly(a) ? ` · 월 납입 ${krw(accMonthly(a))}` : ""}</span>`;
-    if (!held && accMonthly(a)) {
-      return `<div class="acct"><h3>${title}</h3><p class="muted">아직 보유 종목이 없어요 — 계획: ${a.holdings.map((h) => esc(h.name || h.ticker)).join(", ")} 월 ${krw(accMonthly(a))} 적립 (예측에는 반영)</p></div>`;
+    const fromDiv = divTo()?.id === a.id ? usNetAnnualKrw() : 0;
+    const title = `${esc(a.name)} <span class="muted">평가액 ${krw(tv)}${tc ? ` · 손익 <span class="${cls(pl)}">${signed(pl, krw)} (${signed((pl / tc) * 100, (x) => x.toFixed(2) + "%")})</span>` : ""}${accMonthly(a) ? ` · 월 납입 ${krw(accMonthly(a))}` : ""}${fromDiv ? ` · 미국주식 배당 이체 연 약 ${krw(fromDiv)}` : ""}</span>`;
+    if (!held && (accMonthly(a) || fromDiv)) {
+      const buys = a.holdings.filter((h) => (h.weight ?? 1) > 0).map((h) => esc(h.name || h.ticker)).join(", ");
+      const plan = accMonthly(a) ? `월 ${krw(accMonthly(a))} 적립` : `미국주식 배당(연 약 ${krw(fromDiv)})을 받을 때마다 매수`;
+      return `<div class="acct"><h3>${title}</h3><p class="muted">아직 보유 종목이 없어요 — 계획: ${buys} ${plan} (예측에는 반영)</p></div>`;
     }
     return `<div class="acct"><h3>${title}</h3><div class="scroll"><table>
       <tr><th>종목</th><th>수량</th><th>평단</th><th>현재가</th><th>일간</th><th>평가액</th><th>평가손익</th><th>수익률</th><th title="평단 기준 분배율">YOC</th><th>분배율</th><th>월 납입</th><th>연 분배 예상</th></tr>
@@ -193,8 +200,8 @@ function renderAccounts() {
   });
   $("acc-tables").innerHTML = html.join("");
   const p = S.acc.accounts.find((a) => a.tax_credit_rate);
-  $("acc-note").innerHTML = p ? `${esc(p.name)} 세액공제: 연 납입 ${man(Math.min(accMonthly(p) * 12, p.tax_credit_limit_krw || 6e6))}원 × ${(p.tax_credit_rate * 100).toFixed(1)}% =
-    <b>${krw(Math.min(accMonthly(p) * 12, p.tax_credit_limit_krw || 6e6) * p.tax_credit_rate)}</b> 환급 예상${p.reinvest_tax_credit ? " (예측에서는 다음 해 1월 재투자)" : ""}.
+  $("acc-note").innerHTML = p ? `${esc(p.name)} 세액공제: 연 납입 ${man(Math.min(accYearly(p), p.tax_credit_limit_krw || 6e6))}원 × ${(p.tax_credit_rate * 100).toFixed(1)}% =
+    <b>${krw(Math.min(accYearly(p), p.tax_credit_limit_krw || 6e6) * p.tax_credit_rate)}</b> 환급 예상${accYearly(p) < (p.tax_credit_limit_krw || 6e6) ? ` (한도까지 ${man((p.tax_credit_limit_krw || 6e6) - accYearly(p))}원 남음)` : ""}${p.reinvest_tax_credit ? " (예측에서는 다음 해 1월 재투자)" : ""}.
     국내 ETF 계좌 안 분배금은 같은 ETF로 재투자된다고 가정합니다.` : "";
 }
 
@@ -240,7 +247,13 @@ function simulate(years = 40) {
       const tgt = reinvest[t] || t;
       if (st[tgt].price) buys.push([tgt, amt / st[tgt].price]);
     }
-    if (!conservative()) for (const [t, q] of buys) st[t].shares += q;  // 보수적 계산: 받은 배당은 재투자하지 않음
+    const until = S.cfg.dividends_to_until_age, ageNow = ageAt(nowYear + Math.floor((m - 1) / 12));
+    const dAcc = divTo() && !(until && ageNow != null && ageNow >= until) && acc.find((ac) => ac.a.id === divTo().id);
+    if (dAcc) {
+      // 배당을 재매수하지 않고 계좌로 이체 (계좌 납입 → 세액공제 대상). 실제 계획이라 보수적 계산에서도 반영
+      const krwAmt = buys.reduce((s, [t, q]) => s + q * st[t].price, 0) * F;
+      if (krwAmt) { buy(dAcc, krwAmt); dAcc.paidThisYear += krwAmt; }
+    } else if (!conservative()) for (const [t, q] of buys) st[t].shares += q;  // 보수적 계산: 받은 배당은 재투자하지 않음
     if (contribUsd && st[contribT]?.price) st[contribT].shares += contribUsd / st[contribT].price;
     for (const ac of acc) {
       const keep = ac.a.taxable ? 1 - (ac.a.div_tax ?? DOMESTIC_DIV_TAX) : 1;  // 일반계좌는 분배금 원천징수 후 재투자

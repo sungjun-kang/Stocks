@@ -20,12 +20,15 @@ cfg = yaml.safe_load((DATA / "holdings.yml").read_text(encoding="utf-8"))
 TAX = float(cfg.get("tax_rate", 0.15))
 FX = float(cfg.get("fx_krw", 1350))
 holdings = {h["ticker"]: h for h in cfg["holdings"]}
+DIV_TO = cfg.get("dividends_to")  # 배당을 재매수 대신 보낼 계좌 id (예: pension)
 tickers = set(holdings) | {h.get("reinvest", h["ticker"]) for h in holdings.values()}
 # 연금저축·ISA 계좌의 국내 ETF도 함께 수집
 _acc = DATA / "accounts.yml"
 if _acc.exists():
     for a in (yaml.safe_load(_acc.read_text(encoding="utf-8")) or {}).get("accounts", []):
         tickers |= {h["ticker"] for h in a.get("holdings", [])}
+        if a.get("id") == DIV_TO:
+            DIV_TO = a.get("name", DIV_TO)
 tickers = sorted(tickers)
 
 prev = json.loads(MARKET.read_text(encoding="utf-8")) if MARKET.exists() else {}
@@ -124,6 +127,8 @@ def estimate(sym, info, market):
     if not h or not info.get("last_amount"):
         return None
     amt = h["shares"] * info["last_amount"] * (1 - TAX)
+    if DIV_TO:
+        return amt, None, None, None
     target = h.get("reinvest", sym)
     tprice = market.get(target, {}).get("price")
     qty = amt / tprice if tprice else None
@@ -184,7 +189,7 @@ def main():
         if not est:
             continue
         amt, target, tprice, qty = est
-        qty_txt = f"{target} 약 {qty:.3f}주 (현재가 ${tprice:,.2f})" if qty else target
+        qty_txt = (f"{target} 약 {qty:.3f}주 (현재가 ${tprice:,.2f})" if qty else target) if target else f"재매수 없이 {DIV_TO} 계좌로 이체"
         # 1) 새 배당락 감지
         new_ex = info.get("last_ex")
         if new_ex and new_ex != prev_t.get(s, {}).get("last_ex") and prev_t:
@@ -193,12 +198,12 @@ def main():
                 once(f"ex:{s}:{new_ex}",
                     f"📌 **{s} 배당락** ({new_ex}{pay})\n"
                     f"주당 ${info['last_amount']} × {holdings[s]['shares']}주 → 세후 약 **${amt:,.2f}** "
-                    f"(₩{amt * FX:,.0f})\n재매수 예상: {qty_txt}")
+                    f"(₩{amt * FX:,.0f})\n계획: {qty_txt}")
         # 2) 지급일 당일
         if info.get("next_pay") == today.isoformat():
             once(f"pay:{s}:{today.isoformat()}",
                 f"💰 **{s} 배당 지급일** — 세후 약 ${amt:,.2f} (₩{amt * FX:,.0f})\n"
-                f"재매수 예상: {qty_txt}\n입금·재매수 후 기록하기 👉 {edit_link}")
+                f"계획: {qty_txt}\n입금 후 기록하기 👉 {edit_link}")
 
     if messages:
         notify("\n\n".join(messages))

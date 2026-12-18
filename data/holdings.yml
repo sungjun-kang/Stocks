@@ -2,6 +2,8 @@
 account_name: NH일반계좌(해외투자용)   # 사이트·봇에 표시되는 계좌 별명 (공개 사이트라 실제 계좌명 대신)
 fx_krw: 1350          # 고정 환율 (원/달러)
 tax_rate: 0.15        # 미국 배당 원천징수율
+dividends_to: pension # 세후 배당을 재매수하지 않고 이 계좌(accounts.yml의 id)로 이체. 지우면 아래 reinvest 종목을 재매수
+dividends_to_until_age: 65   # 이 나이부터는 이체를 멈추고 배당을 생활비로 씀 (예측용)
 
 holdings:
   # ticker: 종목, shares: 보유 수량, reinvest: 이 종목 배당으로 살 종목
