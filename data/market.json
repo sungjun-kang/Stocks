@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T21:17+00:00",
+  "updated": "2026-12-18T21:47+00:00",
   "tickers": {
     "360750.KS": {
       "price": 23790.0,
@@ -362,9 +362,9 @@
       "name": "Microsoft Corporation"
     },
     "SCHD": {
-      "price": 34.21,
+      "price": 34.19,
       "prev_close": 33.69,
-      "change_pct": 1.54,
+      "change_pct": 1.48,
       "growth_5y": 0.09133283157383043,
       "freq": 4,
       "pay_months": [
