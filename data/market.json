@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T16:17+00:00",
+  "updated": "2026-12-18T16:47+00:00",
   "tickers": {
     "360750.KS": {
       "price": 23790.0,
@@ -49,7 +49,7 @@
         "end_year": 2025,
         "end": 243.0
       },
-      "name": "TIGER S&P500"
+      "name": "360750.KS"
     },
     "433330.KS": {
       "price": 19885.0,
@@ -105,7 +105,7 @@
         "2025": 12,
         "2026": 11
       },
-      "name": "SOL S&P500"
+      "name": "433330.KS"
     },
     "446720.KS": {
       "price": 13195.0,
@@ -161,12 +161,12 @@
         "2025": 12,
         "2026": 11
       },
-      "name": "SOL US Dividend Equity"
+      "name": "446720.KS"
     },
     "AVGO": {
-      "price": 389.12,
+      "price": 391.84,
       "prev_close": 389.05,
-      "change_pct": 0.02,
+      "change_pct": 0.72,
       "growth_5y": 0.12633302989831052,
       "freq": 4,
       "pay_months": [
@@ -179,8 +179,8 @@
       "dps_ttm": 2.6,
       "last_ex": "2026-09-21",
       "last_amount": 0.65,
-      "next_ex": "2026-12-21",
-      "next_pay": "2026-12-31",
+      "next_ex": null,
+      "next_pay": null,
       "ex_months": [
         3,
         6,
@@ -215,12 +215,12 @@
         "end_year": 2025,
         "end": 2.42
       },
-      "name": "Broadcom Inc."
+      "name": "AVGO"
     },
     "GOOGL": {
-      "price": 282.025,
+      "price": 281.9,
       "prev_close": 279.92,
-      "change_pct": 0.75,
+      "change_pct": 0.71,
       "growth_5y": null,
       "freq": 4,
       "pay_months": [
@@ -233,8 +233,8 @@
       "dps_ttm": 0.87,
       "last_ex": "2026-12-07",
       "last_amount": 0.22,
-      "next_ex": "2026-12-07",
-      "next_pay": "2026-12-14",
+      "next_ex": null,
+      "next_pay": null,
       "ex_months": [
         3,
         6,
@@ -251,26 +251,26 @@
         "2025": 4,
         "2026": 4
       },
-      "name": "Alphabet Inc."
+      "name": "GOOGL"
     },
     "MO": {
-      "price": 76.63,
+      "price": 76.78,
       "prev_close": 75.76,
-      "change_pct": 1.15,
+      "change_pct": 1.35,
       "growth_5y": 0.04117296495987799,
       "freq": 4,
       "pay_months": [
-        1,
-        4,
-        7,
-        10
+        3,
+        6,
+        9,
+        12
       ],
       "dps_forward": 4.44,
       "dps_ttm": 4.29,
       "last_ex": "2026-09-15",
       "last_amount": 1.11,
-      "next_ex": "2026-12-28",
-      "next_pay": "2026-10-09",
+      "next_ex": null,
+      "next_pay": null,
       "ex_months": [
         3,
         6,
@@ -305,26 +305,26 @@
         "end_year": 2025,
         "end": 4.16
       },
-      "name": "Altria Group, Inc."
+      "name": "MO"
     },
     "MSFT": {
-      "price": 451.05,
+      "price": 449.8324,
       "prev_close": 439.2,
-      "change_pct": 2.7,
+      "change_pct": 2.42,
       "growth_5y": 0.10221553083716572,
       "freq": 4,
       "pay_months": [
-        3,
-        6,
-        9,
-        12
+        2,
+        5,
+        8,
+        11
       ],
       "dps_forward": 3.92,
       "dps_ttm": 3.71,
       "last_ex": "2026-11-19",
       "last_amount": 0.98,
-      "next_ex": "2027-02-18",
-      "next_pay": "2027-03-11",
+      "next_ex": null,
+      "next_pay": null,
       "ex_months": [
         2,
         5,
@@ -359,12 +359,12 @@
         "end_year": 2025,
         "end": 3.4
       },
-      "name": "Microsoft Corporation"
+      "name": "MSFT"
     },
     "SCHD": {
-      "price": 34.245,
+      "price": 34.3599,
       "prev_close": 33.69,
-      "change_pct": 1.65,
+      "change_pct": 1.99,
       "growth_5y": 0.09133283157383043,
       "freq": 4,
       "pay_months": [
@@ -413,26 +413,26 @@
         "end_year": 2025,
         "end": 1.047
       },
-      "name": "Schwab US Dividend Equity ETF"
+      "name": "SCHD"
     },
     "VZ": {
-      "price": 49.545,
+      "price": 49.58,
       "prev_close": 48.47,
-      "change_pct": 2.22,
+      "change_pct": 2.29,
       "growth_5y": 0.01952198974825703,
       "freq": 4,
       "pay_months": [
-        2,
-        5,
-        8,
-        11
+        1,
+        4,
+        7,
+        10
       ],
       "dps_forward": 2.832,
       "dps_ttm": 2.814,
       "last_ex": "2026-10-09",
       "last_amount": 0.708,
-      "next_ex": "2027-01-08",
-      "next_pay": "2027-02-01",
+      "next_ex": null,
+      "next_pay": null,
       "ex_months": [
         1,
         4,
@@ -467,7 +467,7 @@
         "end_year": 2025,
         "end": 2.724
       },
-      "name": "Verizon Communications Inc."
+      "name": "VZ"
     }
   },
   "notified": [
