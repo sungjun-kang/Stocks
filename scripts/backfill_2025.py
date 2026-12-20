@@ -31,7 +31,7 @@ def shares_from_div(t, window):
     ps = ds[-1][1] if ds else 0
     if t.endswith(".KS"):
         return amt / ps if ps else None, r, ds
-    return (amt / fx_on(r["date"]) / 0.85 / ps if ps else None), r, ds
+    return (amt / fx_on(r["date"]) / ps if ps else None), r, ds   # 증권사 원화 기록은 세전 금액
 
 est = {}
 for t, w in [("446720.KS", ("2025-12-01", "2025-12-31")), ("SCHD", ("2026-03-01", "2026-03-31")),
@@ -48,7 +48,7 @@ print(f"AVGO 12월 배당 {avgo_dec} → SCHD 재매수 약 {bought:.1f}주")
 
 hold_us = {  # 2025-12-31 보유수량, 그 시점 평단(USD)
     "MO": (303, 59.8491), "VZ": (360, 41.1826), "AVGO": (229, 247.6914),
-    "SCHD": (max(0, round((est["SCHD"] or 0) - bought)), 31.0895),
+    "SCHD": (max(0, round(est["SCHD"] or 0) - int(bought)), 31.0895),   # 재매수는 정수 주
     "MSFT": (round(est["MSFT"] or 3), 490.4733), "GOOGL": (round(est["GOOGL"] or 3), 303),
 }
 sam = round(est["446720.KS"] or 0)
