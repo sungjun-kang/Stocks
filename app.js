@@ -33,6 +33,7 @@ async function init() {
   S.cfg = jsyaml.load(await load("data/holdings.yml"));
   try { S.acc = jsyaml.load(await load("data/accounts.yml")); } catch { S.acc = null; }
   try { S.assets = jsyaml.load(await load("data/assets.yml")); } catch { S.assets = null; }
+  try { S.snaps = parseCSV(await load("data/snapshots.csv")); } catch { S.snaps = []; }
   loadDeposits();
   try { S.records = parseCSV(await load("data/dividends.csv")); } catch { S.records = []; }
   try { S.market = JSON.parse(await load("data/market.json")); } catch { S.market = null; }
@@ -99,6 +100,7 @@ function renderAll() {
   renderRecords();
   renderFinTax();
   renderAssets();
+  renderSettle();
   renderGrowthBasis();
 }
 
@@ -919,3 +921,47 @@ init().catch((e) => {
   $("notice").hidden = false;
   $("notice").textContent = "데이터를 불러오지 못했습니다: " + e.message;
 });
+
+
+// ── 연간 결산: 월말 스냅샷(data/snapshots.csv, 매 업데이트 때 자동 기록) 두 시점 비교 ──
+function settleBetween(a, b) {
+  const n = (r, k) => +r[k] || 0, fxm = (n(a, "fx") + n(b, "fx")) / 2;
+  const usRet = n(b, "us_krw") - n(a, "us_krw") - (n(b, "us_cost_usd") - n(a, "us_cost_usd")) * fxm;
+  const accRet = n(b, "acc_krw") - n(a, "acc_krw") - (n(b, "acc_cost_krw") - n(a, "acc_cost_krw"));
+  const div = n(b, "div_cum_krw") - n(a, "div_cum_krw"), int = n(b, "dep_int_cum_krw") - n(a, "dep_int_cum_krw");
+  const real = n(b, "realized_cum_krw") - n(a, "realized_cum_krw");
+  const price = usRet + accRet + real, income = div + int, ret = price + income;
+  const start = n(a, "total_krw"), end = n(b, "total_krw");
+  const added = end - start - (ret - int);                 // 예금 이자는 잔액에 아직 안 붙어 있어 제외
+  const base = start + added / 2;                          // 중간에 넣은 돈은 절반 기간만 굴렀다고 봄
+  return { start, end, added, price, income, ret, rate: base > 0 ? ret / base : 0 };
+}
+
+function renderSettle() {
+  const el = $("settle"); if (!el) return;
+  const rows = (S.snaps || []).filter((r) => r.month).sort((a, b) => a.month.localeCompare(b.month));
+  if (!rows.length) { $("settle-section").hidden = true; return; }
+  const byM = Object.fromEntries(rows.map((r) => [r.month, r]));
+  const first = rows[0], last = rows[rows.length - 1];
+  const sgn = (x) => (x >= 0 ? "+" : "−") + krw(Math.abs(x));
+  const mark = (rate, b) => (b ? `${rate >= b ? "✅" : "❌"} <span class="muted">${(b * 100).toFixed(2)}%</span>` : "-");
+  const years = [...new Set(rows.map((r) => +r.month.slice(0, 4)))];
+  const out = [];
+  for (const y of years) {
+    const a = byM[`${y - 1}-12`], b = byM[`${y}-12`] || (last.month.startsWith(String(y)) ? last : null);
+    if (!a || !b) continue;
+    const s = settleBetween(a, b), done = b.month === `${y}-12`;
+    out.push(`<tr><td><b>${y}년</b>${done ? "" : ` <span class="muted">(${b.date}까지 진행 중)</span>`}</td>
+      <td>${krw(s.start)}</td><td>${krw(s.end)}</td><td>${sgn(s.added)}</td>
+      <td>${sgn(s.income)}</td><td>${sgn(s.price)}</td><td><b>${sgn(s.ret)}</b></td>
+      <td><b class="${s.rate >= +b.target ? "ok" : "danger"}">${(s.rate * 100).toFixed(2)}%</b></td>
+      <td>${mark(s.rate, +b.target)}</td><td>${mark(s.rate, +b.cpi)}</td></tr>`);
+  }
+  el.innerHTML = `<tr><th>연도</th><th>연초 총자산</th><th>연말 총자산</th><th>새로 넣은 돈</th><th>배당·이자</th><th>주가·환율</th><th>순수익</th><th>수익률</th><th>기준금리+2%p</th><th>물가</th></tr>`
+    + (out.join("") || `<tr><td colspan="10" class="muted">출발점 ${first.month} 총자산 <b>${krw(+first.total_krw)}</b> 기록됨 —
+      ${+first.month.slice(0, 4) + 1}년 1월부터 진행 중인 결산이 보이고, ${+first.month.slice(0, 4) + 1}년 12월 31일에 첫 확정 결산이 나와요.</td></tr>`);
+  const hist = rows.slice(-13).map((r) => `${r.month} ${krw(+r.total_krw)}`).join(" · ");
+  $("settle-note").innerHTML = `월말 기록: ${hist}<br>매 시세 업데이트 때 이번 달 값을 덮어써서, 그 달 마지막 값이 월말 값이 돼요(12월 값 = 결산).
+    순수익 = 주가·환율 변동 + 받은 배당 + 예금 이자(경과분 추정) + 매도 차익. 새로 넣은 돈은 총자산 변화에서 순수익을 뺀 추정값이고,
+    수익률은 새로 넣은 돈이 연중 절반 기간만 굴렀다고 보고 계산해요. 기준값은 그해 12월 data/assets.yml 기준.`;
+}

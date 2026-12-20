@@ -244,6 +244,15 @@ def main():
         "notified": sorted(notified)[-200:],
     }, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
 
+    # 월말 자산 스냅샷 (연간 결산용)
+    try:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import snapshot
+        snapshot.take(market)
+    except Exception as e:
+        print(f"스냅샷 실패: {e}")
+
 
 if __name__ == "__main__":
     main()
