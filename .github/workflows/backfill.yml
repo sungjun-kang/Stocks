@@ -1,0 +1,31 @@
+name: backfill-2025
+on:
+  workflow_dispatch:
+    inputs:
+      write:
+        description: "snapshots.csv 에 저장"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: data-write
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance pyyaml
+      - run: python scripts/backfill_2025.py ${{ inputs.write && '--write' || '' }}
+      - if: inputs.write
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --staged --quiet && exit 0
+          git commit -m "chore: 2025-12-31 출발점 역산"
+          git pull --rebase origin main && git push

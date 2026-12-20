@@ -7,6 +7,7 @@
 import csv
 import datetime as dt
 import json
+import re
 from pathlib import Path
 
 import yaml
@@ -96,7 +97,8 @@ def take(market):
         with open(DATA / "trades.csv", encoding="utf-8") as f:
             for r in csv.DictReader(f):
                 if r.get("side") == "매도" and r.get("ticker") in avg:
-                    gain = (float(r["price"]) - avg[r["ticker"]]) * float(r["qty"])
+                    m = re.search(r"평단\s*([\d.]+)", r.get("memo") or "")   # 매도 당시 평단이 메모에 있으면 사용
+                    gain = (float(r["price"]) - (float(m.group(1)) if m else avg[r["ticker"]])) * float(r["qty"])
                     realized += gain * (fx_on(rates, keys, r["date"], fx) if (r.get("currency") or "").upper() == "USD" else 1)
     except FileNotFoundError:
         pass
