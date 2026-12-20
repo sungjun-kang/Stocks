@@ -722,7 +722,7 @@ function grossKrw(r) {
   const n = normRecord(r);
   const m = /세전\s*([\d.]+)/.exec(r.memo || "");
   if (n.currency === "USD") return (m ? +m[1] : n.amount / (1 - tax())) * n.rate;
-  return n.amount / (1 - tax()); // 증권사 화면의 원화 금액은 세후
+  return n.amount / (1 - tax()); // 원화 기록은 세후 금액 (2026-12 세전→세후 변환 완료)
 }
 function renderFinTax() {
   const F = fx(), year = String(nowYear), mon = new Date().getMonth() + 1;
