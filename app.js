@@ -1,6 +1,9 @@
 // 배당 트래커 — data/ 의 파일을 읽어 화면과 복리 예측을 그립니다.
 Chart.defaults.maintainAspectRatio = false;
 const GROWTH_CAP = 0.10, GROWTH_FLOOR = -0.05, GROWTH_DEFAULT = 0.03;
+// 주가 상승률(최근 5년 CAGR) 반영 범위 — 보수적으로 연 10% 상한, -5% 하한
+const PRICE_CAP = 0.10, PRICE_FLOOR = -0.05;
+const priceG = (t) => { const c = S.market?.tickers?.[t]?.price_cagr; return c == null ? (S.growth[t] ?? 0) : Math.min(PRICE_CAP, Math.max(PRICE_FLOOR, c)); };
 const COLORS = ["#2563eb", "#16a34a", "#d97706", "#9333ea", "#dc2626", "#0891b2", "#65a30d", "#db2777"];
 const S = { cfg: null, acc: null, assets: null, sim: null, market: null, records: [], fxRates: {}, fxKeys: [], growth: {}, charts: {} };
 
@@ -319,9 +322,9 @@ function renderGrowthBasis() {
     }).join("");
     return `<tr><td><b>${esc(h?.name || t)}</b>${h ? ` <span class="muted">${esc(t.replace(".KS", ""))}</span>` : ""}</td>
       <td>${basis}</td><td>${p1(g5)}</td><td><b>${p1(applied)}</b>${edited ? ' <span class="muted">(직접 수정)</span>' : ""}</td>
-      <td class="muted left">${how}</td>${cells}</tr>`;
+      <td class="muted left">${how}</td><td title="${d.price_basis ? `${d.price_basis.start} ${fmtDps(t, d.price_basis.start_price)} → 현재 ${fmtDps(t, d.price_basis.end_price)} (${d.price_basis.years}년)` : ""}">${p1(d.price_cagr)} → <b>${p1(priceG(t))}</b></td>${cells}</tr>`;
   }).join("");
-  el.innerHTML = `<tr><th>종목</th><th>기준 (연 주당배당)</th><th>5년 CAGR</th><th>적용값</th><th class="left">산정 방식</th>
+  el.innerHTML = `<tr><th>종목</th><th>기준 (연 주당배당)</th><th>5년 CAGR</th><th>적용값</th><th class="left">산정 방식</th><th>주가 5년 CAGR → 적용</th>
     ${years.map((y) => `<th>${y}${y === thisYear ? "*" : ""}</th>`).join("")}</tr>${rows}`;
 }
 
@@ -631,11 +634,11 @@ function renderAssets() {
   const parts = [];
   for (const h of S.cfg.holdings) {
     const d = mk(h.ticker), v = h.shares * (d.price || 0) * F;
-    if (v) parts.push({ cat: 'us', v, cash: h.shares * (d.dps_forward || 0) * (1 - T) * F, g: S.growth[h.ticker] ?? 0, div: true });
+    if (v) parts.push({ cat: 'us', v, cost: h.shares * (+h.avg_cost || 0) * F, cash: h.shares * (d.dps_forward || 0) * (1 - T) * F, g: S.growth[h.ticker] ?? 0, pg: priceG(h.ticker), div: true });
   }
   for (const a of S.acc?.accounts || []) for (const h of a.holdings) {
     const v = (+h.shares || 0) * (mk(h.ticker).price || 0);
-    if (v) parts.push({ cat: 'acc', v, cash: (+h.shares || 0) * dpsOf(h.ticker), g: S.growth[h.ticker] ?? 0, div: true });
+    if (v) parts.push({ cat: 'acc', v, cost: (+h.shares || 0) * (+h.avg_cost || 0), cash: (+h.shares || 0) * dpsOf(h.ticker), g: S.growth[h.ticker] ?? 0, pg: priceG(h.ticker), div: true });
   }
   const deps = S.deps || [];
   for (const d of deps) { const v = depBalance(d); if (v) parts.push({ cat: 'dep', v, cash: v * depNetRate(d), g: 0, div: false }); }
@@ -646,7 +649,13 @@ function renderAssets() {
   const usV = byCat("us"), accV = byCat("acc"), depV = byCat("dep");
   const cashYield = total ? cash / total : 0;
   const divGrowth = divCash ? sum((p) => p.cash * p.g, divs) / divCash : 0;
-  const expTotal = total ? sum((p) => p.cash + p.v * p.g) / total : 0;  // 현금흐름 + 성장 (주가는 배당과 같은 속도로 오른다고 가정)
+  const priceUp = sum((p) => p.v * (p.pg || 0));            // 1년 주가 상승 기대액 (최근 5년 주가 CAGR, 상한 10%)
+  const expTotal = total ? (cash + priceUp) / total : 0;     // 세후 배당·이자 + 주가 상승
+  // 실제 수익률(매수 이후): 평가손익 + 지금까지 받은 배당 ÷ 매입원금
+  const stocks = parts.filter((p) => p.div && p.cost > 0);
+  const costSum = sum((p) => p.cost, stocks), gain = sum((p) => p.v - p.cost, stocks);
+  const received = (S.records || []).map(normRecord).reduce((s_, r) => s_ + r.krw, 0);
+  const actualRet = costSum ? (gain + received) / costSum : 0;
 
   if (S.depKeepTable) updateDepTotals(); else renderDepTable(cpi);
   depStatus();
@@ -676,9 +685,14 @@ function renderAssets() {
   };
   const cashRate = depV ? sum((p) => p.cash, parts.filter((p) => p.cat === "dep")) / depV : 0;
   $("infl-cards").innerHTML =
-    card("총 자산 기대 수익률", expTotal, [[target, "기준금리+2%p"], [cpi, "물가상승률"]],
-      `총 자산 ${krw(total)}이 1년에 약 <b>${krw(total * expTotal)}</b> 늘어날 것으로 예상돼요.
+    card("총 자산 기대 수익률 (배당 + 주가)", expTotal, [[target, "기준금리+2%p"], [cpi, "물가상승률"]],
+      `세후 배당·이자 ${krw(cash)} + 주가 상승 ${krw(priceUp)} = 1년에 약 <b>${krw(total * expTotal)}</b> 늘어날 것으로 예상돼요.
        기준금리+2%p를 지키려면 <b>${krw(total * target)}</b>, 물가만 따라가려면 ${krw(total * cpi)}가 필요해요.`)
+    + `<div class="infl-card ${actualRet >= 0 ? "pass" : "fail"}"><div class="muted">주식 실제 수익률 (매수 이후 누적)</div>
+      <div class="infl-val">${sign(actualRet)}${(actualRet * 100).toFixed(2)}%</div>
+      <div class="vs ${gain >= 0 ? "ok" : "danger"}">평가손익 ${sign(gain)}${krw(gain)}</div>
+      <div class="vs ok">받은 배당 +${krw(received)}</div>
+      <div class="infl-desc">매입원금 ${krw(costSum)} 기준. 기간이 쌓인 누적값이라 연 수익률(기준금리+2%p)과 바로 비교하진 않아요. 미국주식 원금은 현재 환율로 환산해요.</div></div>`
     + card("총 자산 현금흐름 수익률", cashYield, [[cpi, "물가상승률"]],
       `1년에 들어오는 세후 배당·이자 <b>${krw(cash)}</b> ÷ 총 자산이에요. 물가보다 높으면 원금을 안 쓰고도 물가만큼 쓸 수 있어요.`)
     + card("배당 성장률", divGrowth, [[cpi, "물가상승률"]],
@@ -687,7 +701,7 @@ function renderAssets() {
     <span class="${cashRate >= cpi ? "ok" : "danger"}">${sign(cashRate - cpi)}${((cashRate - cpi) * 100).toFixed(2)}%p</span>
     (현금 비중이 커질수록 총 자산 수익률이 낮아져요)` : "";
   $("infl-note").textContent = `기준값: 기준금리 ${(bm.base_rate * 100).toFixed(2)}%, 소비자물가 ${(cpi * 100).toFixed(1)}% (${ymd(bm.updated) || "-"} 기준, data/assets.yml). `
-    + "총 자산 = 주식(미국주식 + 국내 ETF 계좌) + 현금(예금·적금·비상금). 기대 수익률은 세후 배당·이자 + 배당 성장(주가가 배당만큼 오른다고 가정), 현금은 이자만. 배당 성장률은 '종목별 연 배당성장률' 설정의 배당금 가중 평균."
+    + "총 자산 = 주식(미국주식 + 국내 ETF 계좌) + 현금(예금·적금·비상금). 기대 수익률은 세후 배당·이자 + 주가 상승(종목별 최근 5년 주가 연평균, 보수적으로 −5%~10% 범위로 제한), 현금은 이자만. 배당 성장률은 '종목별 연 배당성장률' 설정의 배당금 가중 평균."
     + (depV ? "" : " 예금이 0원이라 주식만 기준으로 계산됐어요.");
 }
 

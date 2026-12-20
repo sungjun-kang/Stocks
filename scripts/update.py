@@ -76,6 +76,18 @@ def fetch(sym):
            "growth_5y": None, "freq": 0, "pay_months": [],
            "dps_forward": 0.0, "dps_ttm": 0.0, "last_ex": None, "last_amount": None,
            "next_ex": None, "next_pay": None}
+    # 주가 상승률: 최근 5년 종가 기준 연평균(CAGR). 배당 제외(배당은 따로 계산), 분할은 반영된 가격
+    try:
+        h5 = t.history(period="5y", auto_adjust=False).dropna(subset=["Close"])
+        if len(h5) > 200:
+            yrs = (h5.index[-1] - h5.index[0]).days / 365.25
+            p0, p1 = float(h5["Close"].iloc[0]), float(h5["Close"].iloc[-1])
+            if p0 > 0 and yrs >= 1:
+                out["price_cagr"] = float((p1 / p0) ** (1 / yrs) - 1)
+                out["price_basis"] = {"start": h5.index[0].date().isoformat(), "start_price": round(p0, 4),
+                                      "end_price": round(p1, 4), "years": round(yrs, 1)}
+    except Exception as e:
+        print(f"[{sym}] 5년 주가 없음: {e}")
     ex, pay = None, None
     try:
         cal = t.calendar or {}
