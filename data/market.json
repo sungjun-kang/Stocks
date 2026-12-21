@@ -1,10 +1,10 @@
 {
-  "updated": "2026-12-20T19:31+00:00",
+  "updated": "2026-12-21T13:17+00:00",
   "tickers": {
     "360750.KS": {
-      "price": 23790.0,
-      "prev_close": 23430.0,
-      "change_pct": 1.54,
+      "price": 24230.0,
+      "prev_close": 23790.0,
+      "change_pct": 1.85,
       "growth_5y": 0.8928720334405797,
       "freq": 4,
       "pay_months": [
@@ -19,11 +19,11 @@
       "last_amount": 60.0,
       "next_ex": null,
       "next_pay": null,
-      "price_cagr": 0.11725613259716505,
+      "price_cagr": 0.11861725526855271,
       "price_basis": {
-        "start": "2021-12-20",
-        "start_price": 13675.0,
-        "end_price": 23790.0,
+        "start": "2021-12-21",
+        "start_price": 13835.0,
+        "end_price": 24230.0,
         "years": 5.0
       },
       "ex_months": [
@@ -59,9 +59,9 @@
       "name": "TIGER S&P500"
     },
     "433330.KS": {
-      "price": 19885.0,
-      "prev_close": 19575.0,
-      "change_pct": 1.58,
+      "price": 20235.0,
+      "prev_close": 19885.0,
+      "change_pct": 1.76,
       "growth_5y": null,
       "freq": 12,
       "pay_months": [
@@ -84,11 +84,11 @@
       "last_amount": 15.0,
       "next_ex": null,
       "next_pay": null,
-      "price_cagr": 0.1619745121547984,
+      "price_cagr": 0.1661681072486041,
       "price_basis": {
         "start": "2022-06-21",
         "start_price": 10130.0,
-        "end_price": 19885.0,
+        "end_price": 20235.0,
         "years": 4.5
       },
       "ex_months": [
@@ -122,9 +122,9 @@
       "name": "SOL S&P500"
     },
     "446720.KS": {
-      "price": 13195.0,
-      "prev_close": 13025.0,
-      "change_pct": 1.31,
+      "price": 13230.0,
+      "prev_close": 13195.0,
+      "change_pct": 0.27,
       "growth_5y": null,
       "freq": 12,
       "pay_months": [
@@ -147,11 +147,11 @@
       "last_amount": 26.0,
       "next_ex": null,
       "next_pay": null,
-      "price_cagr": 0.07091855245758083,
+      "price_cagr": 0.07146380808618158,
       "price_basis": {
         "start": "2022-11-15",
         "start_price": 9970.0,
-        "end_price": 13195.0,
+        "end_price": 13230.0,
         "years": 4.1
       },
       "ex_months": [
