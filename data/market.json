@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-22T21:17+00:00",
+  "updated": "2026-12-22T21:47+00:00",
   "tickers": {
     "360750.KS": {
       "price": 24400.0,
@@ -289,9 +289,9 @@
       "name": "Alphabet Inc."
     },
     "MO": {
-      "price": 76.41,
+      "price": 76.4,
       "prev_close": 75.8,
-      "change_pct": 0.8,
+      "change_pct": 0.79,
       "growth_5y": 0.04117296495987799,
       "freq": 4,
       "pay_months": [
@@ -306,11 +306,11 @@
       "last_amount": 1.11,
       "next_ex": "2026-12-28",
       "next_pay": "2027-01-11",
-      "price_cagr": 0.10356002107384632,
+      "price_cagr": 0.1035311083773971,
       "price_basis": {
         "start": "2021-12-23",
         "start_price": 46.7,
-        "end_price": 76.41,
+        "end_price": 76.4,
         "years": 5.0
       },
       "ex_months": [
