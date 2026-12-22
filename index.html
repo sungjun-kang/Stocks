@@ -3,8 +3,16 @@
 <head>
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>배당 트래커</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="배당">
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 <!-- 업데이트 후 예전 파일이 캐시로 남지 않도록 매번 새 버전을 불러옴 -->
 <script>document.write('<link rel="stylesheet" href="style.css?v=' + Date.now() + '">');</script>
 <noscript><link rel="stylesheet" href="style.css"></noscript>
@@ -87,7 +95,7 @@
 
 <section id="settle-section">
   <h2>📒 연간 결산 <span class="muted">12월 31일 기준 · 새로 넣은 돈은 빼고 순수하게 불어난 비율</span></h2>
-  <div class="table-wrap"><table id="settle"></table></div>
+  <div class="scroll"><table id="settle"></table></div>
   <p id="settle-note" class="muted"></p>
 </section>
 

@@ -102,3 +102,10 @@ details>summary:hover h2{color:var(--accent)}
 .basis summary{cursor:pointer;list-style:none;margin-bottom:6px}
 .basis summary::-webkit-details-marker{display:none}
 td.left,th.left{text-align:left;white-space:normal;min-width:220px}
+/* 모바일: 여백·표 글자 줄이기, 앱(홈 화면) 실행 시 상단 노치 여백 */
+@media (max-width:600px){
+  body{padding:max(14px,env(safe-area-inset-top)) 12px 40px}
+  table{font-size:13px}
+  th,td{padding:6px 8px}
+  h2{font-size:1.1rem}
+}
