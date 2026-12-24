@@ -1,10 +1,10 @@
 {
-  "updated": "2026-12-23T23:52+00:00",
+  "updated": "2026-12-24T03:26+00:00",
   "tickers": {
     "360750.KS": {
-      "price": 24255.0,
-      "prev_close": 24400.0,
-      "change_pct": -0.59,
+      "price": 24460.0,
+      "prev_close": 24255.0,
+      "change_pct": 0.85,
       "growth_5y": 0.8928720334405797,
       "freq": 4,
       "pay_months": [
@@ -19,11 +19,11 @@
       "last_amount": 60.0,
       "next_ex": null,
       "next_pay": null,
-      "price_cagr": 0.11548158303125189,
+      "price_cagr": 0.11609234398987911,
       "price_basis": {
-        "start": "2021-12-23",
-        "start_price": 14045.0,
-        "end_price": 24255.0,
+        "start": "2021-12-24",
+        "start_price": 14125.0,
+        "end_price": 24460.0,
         "years": 5.0
       },
       "ex_months": [
@@ -59,9 +59,9 @@
       "name": "TIGER S&P500"
     },
     "433330.KS": {
-      "price": 20260.0,
-      "prev_close": 20375.0,
-      "change_pct": -0.56,
+      "price": 20430.0,
+      "prev_close": 20260.0,
+      "change_pct": 0.84,
       "growth_5y": null,
       "freq": 12,
       "pay_months": [
@@ -84,11 +84,11 @@
       "last_amount": 15.0,
       "next_ex": null,
       "next_pay": null,
-      "price_cagr": 0.1662698043445654,
+      "price_cagr": 0.1683238675487233,
       "price_basis": {
         "start": "2022-06-21",
         "start_price": 10130.0,
-        "end_price": 20260.0,
+        "end_price": 20430.0,
         "years": 4.5
       },
       "ex_months": [
@@ -122,9 +122,9 @@
       "name": "SOL S&P500"
     },
     "446720.KS": {
-      "price": 13365.0,
-      "prev_close": 13375.0,
-      "change_pct": -0.07,
+      "price": 13460.0,
+      "prev_close": 13365.0,
+      "change_pct": 0.71,
       "growth_5y": null,
       "freq": 12,
       "pay_months": [
@@ -147,11 +147,11 @@
       "last_amount": 26.0,
       "next_ex": null,
       "next_pay": null,
-      "price_cagr": 0.0740187073999552,
+      "price_cagr": 0.07582145477728264,
       "price_basis": {
         "start": "2022-11-15",
         "start_price": 9970.0,
-        "end_price": 13365.0,
+        "end_price": 13460.0,
         "years": 4.1
       },
       "ex_months": [
@@ -186,8 +186,8 @@
     },
     "AVGO": {
       "price": 399.65,
-      "prev_close": 399.79,
-      "change_pct": -0.04,
+      "prev_close": 388.94,
+      "change_pct": 2.75,
       "growth_5y": 0.12633302989831052,
       "freq": 4,
       "pay_months": [
@@ -247,8 +247,8 @@
     },
     "GOOGL": {
       "price": 289.42,
-      "prev_close": 290.16,
-      "change_pct": -0.26,
+      "prev_close": 289.92,
+      "change_pct": -0.17,
       "growth_5y": null,
       "freq": 4,
       "pay_months": [
@@ -290,8 +290,8 @@
     },
     "MO": {
       "price": 76.83,
-      "prev_close": 75.8,
-      "change_pct": 1.36,
+      "prev_close": 76.4,
+      "change_pct": 0.56,
       "growth_5y": 0.04117296495987799,
       "freq": 4,
       "pay_months": [
@@ -351,8 +351,8 @@
     },
     "MSFT": {
       "price": 460.21,
-      "prev_close": 458.76,
-      "change_pct": 0.32,
+      "prev_close": 458.91,
+      "change_pct": 0.28,
       "growth_5y": 0.10221553083716572,
       "freq": 4,
       "pay_months": [
@@ -412,8 +412,8 @@
     },
     "SCHD": {
       "price": 34.51,
-      "prev_close": 34.19,
-      "change_pct": 0.94,
+      "prev_close": 34.34,
+      "change_pct": 0.5,
       "growth_5y": 0.09133283157383043,
       "freq": 4,
       "pay_months": [
@@ -473,8 +473,8 @@
     },
     "VZ": {
       "price": 50.86,
-      "prev_close": 50.18,
-      "change_pct": 1.36,
+      "prev_close": 50.41,
+      "change_pct": 0.89,
       "growth_5y": 0.01952198974825703,
       "freq": 4,
       "pay_months": [
