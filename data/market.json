@@ -1,10 +1,10 @@
 {
-  "updated": "2026-12-24T03:26+00:00",
+  "updated": "2026-12-24T13:17+00:00",
   "tickers": {
     "360750.KS": {
-      "price": 24460.0,
+      "price": 24500.0,
       "prev_close": 24255.0,
-      "change_pct": 0.85,
+      "change_pct": 1.01,
       "growth_5y": 0.8928720334405797,
       "freq": 4,
       "pay_months": [
@@ -19,11 +19,11 @@
       "last_amount": 60.0,
       "next_ex": null,
       "next_pay": null,
-      "price_cagr": 0.11609234398987911,
+      "price_cagr": 0.11645718968788787,
       "price_basis": {
         "start": "2021-12-24",
         "start_price": 14125.0,
-        "end_price": 24460.0,
+        "end_price": 24500.0,
         "years": 5.0
       },
       "ex_months": [
@@ -59,9 +59,9 @@
       "name": "TIGER S&P500"
     },
     "433330.KS": {
-      "price": 20430.0,
+      "price": 20460.0,
       "prev_close": 20260.0,
-      "change_pct": 0.84,
+      "change_pct": 0.99,
       "growth_5y": null,
       "freq": 12,
       "pay_months": [
@@ -84,11 +84,11 @@
       "last_amount": 15.0,
       "next_ex": null,
       "next_pay": null,
-      "price_cagr": 0.1683238675487233,
+      "price_cagr": 0.1687041136377927,
       "price_basis": {
         "start": "2022-06-21",
         "start_price": 10130.0,
-        "end_price": 20430.0,
+        "end_price": 20460.0,
         "years": 4.5
       },
       "ex_months": [
@@ -122,9 +122,9 @@
       "name": "SOL S&P500"
     },
     "446720.KS": {
-      "price": 13460.0,
+      "price": 13480.0,
       "prev_close": 13365.0,
-      "change_pct": 0.71,
+      "change_pct": 0.86,
       "growth_5y": null,
       "freq": 12,
       "pay_months": [
@@ -147,11 +147,11 @@
       "last_amount": 26.0,
       "next_ex": null,
       "next_pay": null,
-      "price_cagr": 0.07582145477728264,
+      "price_cagr": 0.07621048214714388,
       "price_basis": {
         "start": "2022-11-15",
         "start_price": 9970.0,
-        "end_price": 13460.0,
+        "end_price": 13480.0,
         "years": 4.1
       },
       "ex_months": [
