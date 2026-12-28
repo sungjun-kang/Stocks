@@ -28,6 +28,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/kakao") return kakao(request, env, url, ctx);
+    if (url.pathname.startsWith("/api/")) return api(request, env, url);
     // 그 외 주소는 작동 여부만 보여줍니다 (외부에서 실행시킬 수 없음).
     return new Response("배당봇 스케줄러 작동 중 ✅", { headers: { "content-type": "text/plain; charset=utf-8" } });
   },
@@ -101,7 +102,70 @@ async function checkDiscord(env) {
   return `${pending.length} new message(s) → 👀 + discord-sync dispatched`;
 }
 
-async function dispatch(env, workflow) {
+// ── 사이트용 API: 비밀번호가 맞을 때만 GitHub Actions 실행 (GitHub 토큰은 Worker 안에만 있음) ──
+const SITE_ORIGIN = "https://sungjun-kang.github.io";
+const ALLOWED = { "update.yml": [], "save-assets.yml": ["deposits"] };
+const fails = new Map();   // IP별 연속 실패 횟수 (비밀번호 무작위 대입 방지, 10회 실패 시 15분 잠금)
+
+const cors = (origin) => ({
+  "Access-Control-Allow-Origin": origin === SITE_ORIGIN || /^http:\/\/localhost(:\d+)?$/.test(origin || "") ? origin : SITE_ORIGIN,
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Vary": "Origin",
+});
+
+async function sameSecret(a, b) {
+  const enc = new TextEncoder();
+  const [x, y] = await Promise.all([a, b].map((v) => crypto.subtle.digest("SHA-256", enc.encode(String(v)))));
+  const u = new Uint8Array(x), w = new Uint8Array(y);
+  let d = 0; for (let i = 0; i < u.length; i++) d |= u[i] ^ w[i];
+  return d === 0;
+}
+
+async function api(request, env, url) {
+  const h = cors(request.headers.get("Origin"));
+  const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { ...h, "content-type": "application/json; charset=utf-8" } });
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+
+  // 실행 상태 조회 (공개 저장소라 비밀번호 없이 가능)
+  if (url.pathname === "/api/runs" && request.method === "GET") {
+    const wf = url.searchParams.get("workflow");
+    if (!(wf in ALLOWED)) return json({ error: "workflow" }, 400);
+    const r = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/${wf}/runs?event=workflow_dispatch&per_page=3`, { headers: ghHeaders(env) });
+    const d = await r.json();
+    return json({ runs: (d.workflow_runs || []).map((x) => ({ created_at: x.created_at, status: x.status, conclusion: x.conclusion })) });
+  }
+
+  if (url.pathname === "/api/dispatch" && request.method === "POST") {
+    if (!env.SITE_PASSWORD) return json({ error: "Cloudflare에 SITE_PASSWORD 가 등록되지 않았어요" }, 500);
+    const ip = request.headers.get("CF-Connecting-IP") || "?";
+    const f = fails.get(ip);
+    if (f && f.n >= 10 && Date.now() - f.t < 15 * 60 * 1000) return json({ error: "비밀번호를 너무 많이 틀렸어요. 15분 뒤에 다시 시도하세요" }, 429);
+    let body; try { body = await request.json(); } catch { return json({ error: "bad json" }, 400); }
+    if (!(await sameSecret(body.password || "", env.SITE_PASSWORD))) {
+      fails.set(ip, { n: (f && Date.now() - f.t < 15 * 60 * 1000 ? f.n : 0) + 1, t: Date.now() });
+      await new Promise((r) => setTimeout(r, 800));
+      return json({ error: "비밀번호가 틀렸어요" }, 401);
+    }
+    fails.delete(ip);
+    const wf = body.workflow;
+    if (!(wf in ALLOWED)) return json({ error: "workflow" }, 400);
+    const inputs = {};
+    for (const k of ALLOWED[wf]) if (typeof body.inputs?.[k] === "string") inputs[k] = body.inputs[k].slice(0, 60000);
+    try { await dispatch(env, wf, inputs); } catch (e) { return json({ error: String(e.message || e) }, 502); }
+    return json({ ok: true });
+  }
+  return json({ error: "not found" }, 404);
+}
+
+const ghHeaders = (env) => ({
+  Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+  Accept: "application/vnd.github+json",
+  "X-GitHub-Api-Version": "2022-11-28",
+  "User-Agent": "dividend-tracker-worker",
+});
+
+async function dispatch(env, workflow, inputs) {
   const r = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/${workflow}/dispatches`, {
     method: "POST",
     headers: {
@@ -111,7 +175,7 @@ async function dispatch(env, workflow) {
       "Content-Type": "application/json",
       "User-Agent": "dividend-tracker-worker",
     },
-    body: JSON.stringify({ ref: "main" }),
+    body: JSON.stringify(inputs && Object.keys(inputs).length ? { ref: "main", inputs } : { ref: "main" }),
   });
   if (r.status !== 204) throw new Error(`GitHub ${r.status} ${await r.text()}`);
 }

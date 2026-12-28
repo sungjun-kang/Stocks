@@ -25,23 +25,17 @@
   <span id="updated" class="muted"></span>
   <span class="spacer"></span>
   <span id="refresh-status" class="muted"></span>
-  <button id="btn-refresh" type="button" title="GitHub Actions로 최신 시세를 받아옵니다">↻ 시세 업데이트</button>
+  <button id="btn-refresh" type="button" title="최신 시세를 받아옵니다 (비밀번호 필요)">↻ 시세 업데이트</button>
 </header>
 
-<dialog id="token-dlg">
+<dialog id="pw-dlg">
   <form method="dialog">
-    <h3>시세 업데이트용 GitHub 토큰</h3>
-    <p class="muted">처음 한 번만 입력하면 이 브라우저에만 저장됩니다. 저장소나 사이트에는 올라가지 않습니다.</p>
-    <ol class="muted">
-      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Fine-grained token 만들기</a></li>
-      <li>Repository access: <b>Only select repositories → Stocks</b></li>
-      <li>Permissions → Repository → <b>Actions: Read and write</b> (나머지는 그대로)</li>
-      <li>생성된 토큰(github_pat_…)을 아래에 붙여넣기</li>
-    </ol>
-    <input id="token-input" type="password" placeholder="github_pat_..." autocomplete="off">
+    <h3>🔒 비밀번호</h3>
+    <p class="muted">저장·시세 업데이트는 비밀번호가 있어야 해요. 한 번 입력하면 이 브라우저에 기억돼요.</p>
+    <input id="pw-input" type="password" placeholder="비밀번호" autocomplete="current-password">
     <div class="dlg-btns">
       <button value="cancel" type="submit">취소</button>
-      <button id="token-save" value="save" type="submit">저장 후 업데이트</button>
+      <button id="pw-save" value="save" type="submit">확인</button>
     </div>
   </form>
 </dialog>
@@ -88,7 +82,7 @@
     <button id="dep-undo" type="button" title="저장 안 한 변경 취소">되돌리기</button>
     <button id="dep-save" type="button" class="primary">💾 저장</button>
   </div>
-  <p class="muted">칸을 고치면 이 기기에 바로 반영되고, 💾 저장을 누르면 모든 기기에 저장돼요(시세 업데이트와 같은 GitHub 토큰 사용).
+  <p class="muted">칸을 고치면 이 기기에 바로 반영되고, 💾 저장을 누르면 모든 기기에 저장돼요(비밀번호 필요).
     적금은 월 납입액·가입일·만기일·연 이자율을 넣으면 납입 회차와 만기 예상 수령액(단리, 이자소득세 15.4% 차감)을 계산해요. 현재 잔액을 비워두면 납입 회차로 자동 계산해요.
     실질 금리 = 세후 금리 − 물가상승률 (빨간색이면 물가를 못 따라가는 중).</p>
 </section>

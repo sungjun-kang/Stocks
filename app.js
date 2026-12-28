@@ -568,7 +568,7 @@ function markDirty(rebuild = true, row = null) {
 }
 
 async function saveDeposits() {
-  if (!getToken()) { S.afterToken = saveDeposits; $("token-dlg").showModal(); return; }
+  if (!getPw()) { S.afterPw = saveDeposits; $("pw-dlg").showModal(); return; }
   const btn = $("dep-save"); btn.disabled = true;
   const payload = JSON.stringify(S.deps.map((d) => {
     const o = { type: d.type || "예금", name: d.name || d.type || "예금", amount_krw: +d.amount_krw || 0, rate: +d.rate || 0 };
@@ -580,12 +580,11 @@ async function saveDeposits() {
   try {
     const started = new Date(Date.now() - 5000).toISOString().slice(0, 19);
     depStatus("저장 요청 중…");
-    await gh("/actions/workflows/save-assets.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main", inputs: { deposits: payload } }) });
+    await runWorkflow("save-assets.yml", { deposits: payload });
     let run = null;
     for (let i = 0; i < 60; i++) {
       await sleep(4000);
-      const data = await gh("/actions/workflows/save-assets.yml/runs?event=workflow_dispatch&per_page=3");
-      run = data.workflow_runs.find((r) => r.created_at >= started) || null;
+      run = (await workflowRuns("save-assets.yml")).find((r) => r.created_at >= started) || null;
       depStatus(!run ? "저장 대기 중…" : run.status === "completed" ? "사이트에 반영 중…" : "저장 중…");
       if (run?.status === "completed") break;
     }
@@ -596,7 +595,7 @@ async function saveDeposits() {
     setTimeout(() => depStatus(), 6000);
   } catch (e) {
     depStatus("⚠️ " + e.message + " (이 기기에는 임시 저장돼 있어요)");
-    if (e.auth) setToken(null);
+    if (e.auth) setPw(null);
   } finally { btn.disabled = false; }
 }
 
@@ -821,9 +820,23 @@ const REPO = (() => {
   const m = location.hostname.match(/^([^.]+)\.github\.io$/), r = location.pathname.split("/").filter(Boolean)[0];
   return m && r ? `${m[1]}/${r}` : "sungjun-kang/Stocks";
 })();
-const TOKEN_KEY = "dt_gh_token";
-const getToken = () => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } };
-const setToken = (v) => { try { v ? localStorage.setItem(TOKEN_KEY, v) : localStorage.removeItem(TOKEN_KEY); } catch {} };
+// 저장·시세 업데이트는 Cloudflare Worker가 비밀번호를 확인한 뒤 GitHub Actions를 실행 (토큰은 Worker 안에만 있음)
+const WORKER = "https://dividend-bot.starstar96.workers.dev";
+const PW_KEY = "dt_site_pw";
+const getPw = () => { try { return localStorage.getItem(PW_KEY); } catch { return null; } };
+const setPw = (v) => { try { v ? localStorage.setItem(PW_KEY, v) : localStorage.removeItem(PW_KEY); localStorage.removeItem("dt_gh_token"); } catch {} };
+async function runWorkflow(workflow, inputs) {
+  const r = await fetch(`${WORKER}/api/dispatch`, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password: getPw(), workflow, inputs }) });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401) { const e = new Error(d.error || "비밀번호가 틀렸어요"); e.auth = true; throw e; }
+  if (!r.ok) throw new Error(d.error || `서버 오류 ${r.status}`);
+}
+async function workflowRuns(workflow) {
+  const r = await fetch(`${WORKER}/api/runs?workflow=${workflow}`);
+  if (!r.ok) throw new Error(`상태 확인 실패 ${r.status}`);
+  return (await r.json()).runs;
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function usMarketOpen(now = new Date()) {
@@ -858,33 +871,21 @@ async function reloadMarket() {
   renderAll();
 }
 
-async function gh(path, opts = {}) {
-  const r = await fetch(`https://api.github.com/repos/${REPO}${path}`, {
-    ...opts,
-    headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${getToken()}`, "X-GitHub-Api-Version": "2022-11-28", ...(opts.headers || {}) },
-  });
-  if (r.status === 401 || r.status === 403 || r.status === 404) {
-    const e = new Error("토큰 권한을 확인하세요 (Actions: Read and write, Stocks 저장소)"); e.auth = true; throw e;
-  }
-  if (!r.ok) throw new Error(`GitHub API ${r.status}`);
-  return r.status === 204 ? null : r.json();
-}
 
 async function manualRefresh() {
-  if (!getToken()) { $("token-dlg").showModal(); return; }
+  if (!getPw()) { S.afterPw = manualRefresh; $("pw-dlg").showModal(); return; }
   const btn = $("btn-refresh"), st = $("refresh-status");
   const before = S.market?.updated;
   btn.disabled = true;
   try {
     const started = new Date(Date.now() - 5000).toISOString();
     st.textContent = "업데이트 요청 중…";
-    await gh("/actions/workflows/update.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main" }) });
+    await runWorkflow("update.yml");
     // 실행 완료 대기 (최대 6분)
     let run = null;
     for (let i = 0; i < 72; i++) {
       await sleep(5000);
-      const data = await gh(`/actions/workflows/update.yml/runs?event=workflow_dispatch&per_page=3`);
-      run = data.workflow_runs.find((r) => r.created_at >= started.slice(0, 19)) || null;
+      run = (await workflowRuns("update.yml")).find((r) => r.created_at >= started.slice(0, 19)) || null;
       st.textContent = !run ? "실행 대기 중…" : run.status === "completed" ? "시세 반영 중…" : "시세 받는 중…";
       if (run && run.status === "completed") break;
     }
@@ -900,18 +901,18 @@ async function manualRefresh() {
     st.textContent = "완료 — 사이트 반영이 늦어지고 있어요. 잠시 후 새로고침하세요.";
   } catch (e) {
     st.textContent = "⚠️ " + e.message;
-    if (e.auth) { setToken(null); }
+    if (e.auth) { setPw(null); }
   } finally {
     btn.disabled = false;
   }
 }
 
 $("btn-refresh").addEventListener("click", manualRefresh);
-$("token-save").addEventListener("click", (ev) => {
-  const v = $("token-input").value.trim();
+$("pw-save").addEventListener("click", (ev) => {
+  const v = $("pw-input").value;
   if (!v) { ev.preventDefault(); return; }
-  setToken(v); $("token-input").value = "";
-  const next = S.afterToken || manualRefresh; S.afterToken = null;
+  setPw(v); $("pw-input").value = "";
+  const next = S.afterPw || manualRefresh; S.afterPw = null;
   setTimeout(next, 0);
 });
 // 페이지를 열어둔 동안 5분마다 최신 데이터 확인
