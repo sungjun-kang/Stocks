@@ -13,4 +13,3 @@ benchmark:
 deposits:
   - { name: 주택청약, type: 예금, amount_krw: 20000000, rate: 0.038, maturity: 2027-06-30 }
   - { name: 청년미래적금, type: 적금, amount_krw: 2000000, rate: 0.063, monthly_krw: 500000, start: 2026-11-25, maturity: 2029-07-27 }
-  - { name: 비상금, type: 현금, amount_krw: 4600000, rate: 0.0 }
