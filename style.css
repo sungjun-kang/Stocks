@@ -109,3 +109,14 @@ td.left,th.left{text-align:left;white-space:normal;min-width:220px}
   th,td{padding:6px 8px}
   h2{font-size:1.1rem}
 }
+
+/* 입장 비밀번호 화면 */
+body.locked > :not(#gate){display:none !important}
+.gate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:100;padding:20px}
+.gate[hidden]{display:none}
+.gate-box{width:100%;max-width:340px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 22px}
+.gate-icon{font-size:40px}
+.gate-box h2{margin:8px 0 4px}
+.gate-box input{width:100%;box-sizing:border-box;margin:14px 0 10px;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
+.gate-box button{width:100%;padding:12px;font-size:16px;border:none;border-radius:10px;background:var(--accent);color:#fff;cursor:pointer}
+.gate-box button:disabled{opacity:.6}

@@ -568,7 +568,7 @@ function markDirty(rebuild = true, row = null) {
 }
 
 async function saveDeposits() {
-  if (!getPw()) { S.afterPw = saveDeposits; $("pw-dlg").showModal(); return; }
+  if (!getPw()) { S.afterPw = saveDeposits; showGate("저장하려면 비밀번호를 다시 입력하세요"); return; }
   const btn = $("dep-save"); btn.disabled = true;
   const payload = JSON.stringify(S.deps.map((d) => {
     const o = { type: d.type || "예금", name: d.name || d.type || "예금", amount_krw: +d.amount_krw || 0, rate: +d.rate || 0 };
@@ -595,7 +595,7 @@ async function saveDeposits() {
     setTimeout(() => depStatus(), 6000);
   } catch (e) {
     depStatus("⚠️ " + e.message + " (이 기기에는 임시 저장돼 있어요)");
-    if (e.auth) setPw(null);
+    if (e.auth) { setPw(null); S.afterPw = saveDeposits; showGate("비밀번호가 바뀌었어요. 다시 입력하면 바로 저장돼요"); }
   } finally { btn.disabled = false; }
 }
 
@@ -873,7 +873,7 @@ async function reloadMarket() {
 
 
 async function manualRefresh() {
-  if (!getPw()) { S.afterPw = manualRefresh; $("pw-dlg").showModal(); return; }
+  if (!getPw()) { S.afterPw = manualRefresh; showGate("비밀번호를 다시 입력하세요"); return; }
   const btn = $("btn-refresh"), st = $("refresh-status");
   const before = S.market?.updated;
   btn.disabled = true;
@@ -901,27 +901,48 @@ async function manualRefresh() {
     st.textContent = "완료 — 사이트 반영이 늦어지고 있어요. 잠시 후 새로고침하세요.";
   } catch (e) {
     st.textContent = "⚠️ " + e.message;
-    if (e.auth) { setPw(null); }
+    if (e.auth) { setPw(null); S.afterPw = manualRefresh; showGate("비밀번호가 바뀌었어요. 다시 입력하세요"); }
   } finally {
     btn.disabled = false;
   }
 }
 
 $("btn-refresh").addEventListener("click", manualRefresh);
-$("pw-save").addEventListener("click", (ev) => {
-  const v = $("pw-input").value;
-  if (!v) { ev.preventDefault(); return; }
-  setPw(v); $("pw-input").value = "";
-  const next = S.afterPw || manualRefresh; S.afterPw = null;
-  setTimeout(next, 0);
-});
+
 // 페이지를 열어둔 동안 5분마다 최신 데이터 확인
 setInterval(() => { if (!document.hidden && S.market) reloadMarket().catch(() => {}); else renderUpdated(); }, 5 * 60 * 1000);
 
-init().catch((e) => {
-  $("notice").hidden = false;
-  $("notice").textContent = "데이터를 불러오지 못했습니다: " + e.message;
+// ── 입장 비밀번호: 처음 한 번 확인하면 이 브라우저가 기억. 저장·업데이트도 같은 비밀번호로 자동 확인 ──
+async function checkPw(pw) {
+  const r = await fetch(`${WORKER}/api/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || `서버 오류 ${r.status}`);
+}
+function showGate(msg) {
+  document.body.classList.add("locked");
+  $("gate").hidden = false; $("gate-msg").textContent = msg || ""; $("gate-input").focus();
+}
+$("gate").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const pw = $("gate-input").value; if (!pw) return;
+  $("gate-btn").disabled = true; $("gate-msg").textContent = "확인 중…";
+  try {
+    await checkPw(pw);
+    setPw(pw); $("gate-input").value = "";
+    $("gate").hidden = true; document.body.classList.remove("locked");
+    if (!S.started) start();
+    if (S.afterPw) { const f = S.afterPw; S.afterPw = null; setTimeout(f, 0); }
+  } catch (e) { $("gate-msg").textContent = "⚠️ " + e.message; }
+  finally { $("gate-btn").disabled = false; }
 });
+function start() {
+  S.started = true;
+  init().catch((e) => {
+    $("notice").hidden = false;
+    $("notice").textContent = "데이터를 불러오지 못했습니다: " + e.message;
+  });
+}
+if (getPw()) start(); else showGate();
 
 
 // ── 연간 결산: 월말 스냅샷(data/snapshots.csv, 매 업데이트 때 자동 기록) 두 시점 비교 ──

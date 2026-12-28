@@ -136,7 +136,7 @@ async function api(request, env, url) {
     return json({ runs: (d.workflow_runs || []).map((x) => ({ created_at: x.created_at, status: x.status, conclusion: x.conclusion })) });
   }
 
-  if (url.pathname === "/api/dispatch" && request.method === "POST") {
+  if ((url.pathname === "/api/dispatch" || url.pathname === "/api/login") && request.method === "POST") {
     if (!env.SITE_PASSWORD) return json({ error: "Cloudflare에 SITE_PASSWORD 가 등록되지 않았어요" }, 500);
     const ip = request.headers.get("CF-Connecting-IP") || "?";
     const f = fails.get(ip);
@@ -148,6 +148,7 @@ async function api(request, env, url) {
       return json({ error: "비밀번호가 틀렸어요" }, 401);
     }
     fails.delete(ip);
+    if (url.pathname === "/api/login") return json({ ok: true });   // 사이트 입장용 비밀번호 확인
     const wf = body.workflow;
     if (!(wf in ALLOWED)) return json({ error: "workflow" }, 400);
     const inputs = {};
