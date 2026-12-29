@@ -21,6 +21,7 @@ accounts:
     holdings:
       - { ticker: 446720.KS, name: SOL 미국배당다우존스, shares: 0, avg_cost: 12985, weight: 0, growth: 0.06 }
       - { ticker: 360750.KS, name: TIGER 미국S&P500, shares: 2, avg_cost: 23470, weight: 1.0, growth: 0.05 }
+      - { ticker: M04020.KS, name: 금 99.99K, shares: 1, avg_cost: 155220, weight: 0, growth: 0.05 }
 
   - id: samsung
     name: 삼성증권(쌀먹용)
