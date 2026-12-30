@@ -1,10 +1,10 @@
 {
-  "updated": "2026-12-30T01:41+00:00",
+  "updated": "2026-12-30T03:34+00:00",
   "tickers": {
     "360750.KS": {
-      "price": 24505.0,
+      "price": 24580.0,
       "prev_close": 24525.0,
-      "change_pct": -0.08,
+      "change_pct": 0.22,
       "growth_5y": 0.8928720334405797,
       "freq": 4,
       "pay_months": [
@@ -19,11 +19,11 @@
       "last_amount": 60.0,
       "next_ex": null,
       "next_pay": null,
-      "price_cagr": 0.11297888428517155,
+      "price_cagr": 0.11365942156381204,
       "price_basis": {
         "start": "2021-12-30",
         "start_price": 14350.0,
-        "end_price": 24505.0,
+        "end_price": 24580.0,
         "years": 5.0
       },
       "ex_months": [
@@ -59,9 +59,9 @@
       "name": "TIGER S&P500"
     },
     "433330.KS": {
-      "price": 20435.0,
+      "price": 20500.0,
       "prev_close": 20460.0,
-      "change_pct": -0.12,
+      "change_pct": 0.2,
       "growth_5y": null,
       "freq": 12,
       "pay_months": [
@@ -84,11 +84,11 @@
       "last_amount": 15.0,
       "next_ex": null,
       "next_pay": null,
-      "price_cagr": 0.16772746001044947,
+      "price_cagr": 0.16854716989678997,
       "price_basis": {
         "start": "2022-06-21",
         "start_price": 10130.0,
-        "end_price": 20435.0,
+        "end_price": 20500.0,
         "years": 4.5
       },
       "ex_months": [
@@ -122,9 +122,9 @@
       "name": "SOL S&P500"
     },
     "446720.KS": {
-      "price": 13595.0,
+      "price": 13640.0,
       "prev_close": 13520.0,
-      "change_pct": 0.55,
+      "change_pct": 0.89,
       "growth_5y": null,
       "freq": 12,
       "pay_months": [
@@ -147,11 +147,11 @@
       "last_amount": 26.0,
       "next_ex": null,
       "next_pay": null,
-      "price_cagr": 0.07811455049955685,
+      "price_cagr": 0.07897896039768937,
       "price_basis": {
         "start": "2022-11-15",
         "start_price": 9970.0,
-        "end_price": 13595.0,
+        "end_price": 13640.0,
         "years": 4.1
       },
       "ex_months": [
@@ -185,9 +185,9 @@
       "name": "SOL US Dividend Equity"
     },
     "AVGO": {
-      "price": 404.12,
-      "prev_close": 398.38,
-      "change_pct": 1.44,
+      "price": 397.98,
+      "prev_close": 404.12,
+      "change_pct": -1.52,
       "growth_5y": 0.12633302989831052,
       "freq": 4,
       "pay_months": [
@@ -202,11 +202,11 @@
       "last_amount": 0.72,
       "next_ex": "2026-12-21",
       "next_pay": "2026-12-31",
-      "price_cagr": 0.4352270708657555,
+      "price_cagr": 0.43055284934679894,
       "price_basis": {
         "start": "2021-12-30",
         "start_price": 66.508,
-        "end_price": 404.12,
+        "end_price": 397.98,
         "years": 5.0
       },
       "ex_months": [
@@ -246,9 +246,9 @@
       "name": "Broadcom Inc."
     },
     "GOOGL": {
-      "price": 290.16,
-      "prev_close": 292.91,
-      "change_pct": -0.94,
+      "price": 285.55,
+      "prev_close": 290.16,
+      "change_pct": -1.59,
       "growth_5y": null,
       "freq": 4,
       "pay_months": [
@@ -263,11 +263,11 @@
       "last_amount": 0.22,
       "next_ex": "2026-12-07",
       "next_pay": "2026-12-14",
-      "price_cagr": 0.1471261515311182,
+      "price_cagr": 0.14336918618975902,
       "price_basis": {
         "start": "2021-12-30",
         "start_price": 146.2005,
-        "end_price": 290.16,
+        "end_price": 285.55,
         "years": 5.0
       },
       "ex_months": [
@@ -289,9 +289,9 @@
       "name": "Alphabet Inc."
     },
     "MO": {
-      "price": 77.56,
-      "prev_close": 76.31,
-      "change_pct": 1.64,
+      "price": 77.78,
+      "prev_close": 77.56,
+      "change_pct": 0.28,
       "growth_5y": 0.04117296495987799,
       "freq": 4,
       "pay_months": [
@@ -306,11 +306,11 @@
       "last_amount": 1.11,
       "next_ex": "2026-12-28",
       "next_pay": "2027-01-11",
-      "price_cagr": 0.10433362473121921,
+      "price_cagr": 0.10489975359758374,
       "price_basis": {
         "start": "2021-12-30",
         "start_price": 47.25,
-        "end_price": 77.56,
+        "end_price": 77.78,
         "years": 5.0
       },
       "ex_months": [
@@ -350,9 +350,9 @@
       "name": "Altria Group, Inc."
     },
     "MSFT": {
-      "price": 463.73,
-      "prev_close": 466.63,
-      "change_pct": -0.62,
+      "price": 461.84,
+      "prev_close": 463.73,
+      "change_pct": -0.41,
       "growth_5y": 0.10221553083716572,
       "freq": 4,
       "pay_months": [
@@ -367,11 +367,11 @@
       "last_amount": 0.98,
       "next_ex": "2027-02-18",
       "next_pay": "2027-03-11",
-      "price_cagr": 0.06454644681465682,
+      "price_cagr": 0.06364022856623874,
       "price_basis": {
         "start": "2021-12-30",
         "start_price": 339.32,
-        "end_price": 463.73,
+        "end_price": 461.84,
         "years": 5.0
       },
       "ex_months": [
@@ -411,9 +411,9 @@
       "name": "Microsoft Corporation"
     },
     "SCHD": {
-      "price": 34.93,
-      "prev_close": 34.82,
-      "change_pct": 0.32,
+      "price": 34.97,
+      "prev_close": 34.93,
+      "change_pct": 0.11,
       "growth_5y": 0.09133283157383043,
       "freq": 4,
       "pay_months": [
@@ -428,11 +428,11 @@
       "last_amount": 0.28,
       "next_ex": null,
       "next_pay": null,
-      "price_cagr": 0.05367450876969482,
+      "price_cagr": 0.05388569887105943,
       "price_basis": {
         "start": "2021-12-30",
         "start_price": 26.9033,
-        "end_price": 34.93,
+        "end_price": 34.97,
         "years": 5.0
       },
       "ex_months": [
@@ -472,9 +472,9 @@
       "name": "Schwab US Dividend Equity ETF"
     },
     "VZ": {
-      "price": 51.33,
-      "prev_close": 51.29,
-      "change_pct": 0.08,
+      "price": 51.45,
+      "prev_close": 51.33,
+      "change_pct": 0.23,
       "growth_5y": 0.01952198974825703,
       "freq": 4,
       "pay_months": [
@@ -489,11 +489,11 @@
       "last_amount": 0.708,
       "next_ex": "2027-01-08",
       "next_pay": "2027-02-01",
-      "price_cagr": -0.0035509587849118507,
+      "price_cagr": -0.0030832334086904334,
       "price_basis": {
         "start": "2021-12-30",
         "start_price": 52.25,
-        "end_price": 51.33,
+        "end_price": 51.45,
         "years": 5.0
       },
       "ex_months": [
