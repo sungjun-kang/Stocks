@@ -1,10 +1,10 @@
 {
-  "updated": "2026-12-30T03:34+00:00",
+  "updated": "2026-12-30T13:17+00:00",
   "tickers": {
     "360750.KS": {
-      "price": 24580.0,
+      "price": 24510.0,
       "prev_close": 24525.0,
-      "change_pct": 0.22,
+      "change_pct": -0.06,
       "growth_5y": 0.8928720334405797,
       "freq": 4,
       "pay_months": [
@@ -19,11 +19,11 @@
       "last_amount": 60.0,
       "next_ex": null,
       "next_pay": null,
-      "price_cagr": 0.11365942156381204,
+      "price_cagr": 0.11302430523716356,
       "price_basis": {
         "start": "2021-12-30",
         "start_price": 14350.0,
-        "end_price": 24580.0,
+        "end_price": 24510.0,
         "years": 5.0
       },
       "ex_months": [
@@ -59,9 +59,9 @@
       "name": "TIGER S&P500"
     },
     "433330.KS": {
-      "price": 20500.0,
+      "price": 20450.0,
       "prev_close": 20460.0,
-      "change_pct": 0.2,
+      "change_pct": -0.05,
       "growth_5y": null,
       "freq": 12,
       "pay_months": [
@@ -78,17 +78,17 @@
         11,
         12
       ],
-      "dps_forward": 180.0,
-      "dps_ttm": 193.0,
-      "last_ex": "2026-11-27",
-      "last_amount": 15.0,
+      "dps_forward": 264.0,
+      "dps_ttm": 196.0,
+      "last_ex": "2026-12-29",
+      "last_amount": 22.0,
       "next_ex": null,
       "next_pay": null,
-      "price_cagr": 0.16854716989678997,
+      "price_cagr": 0.16791680392156327,
       "price_basis": {
         "start": "2022-06-21",
         "start_price": 10130.0,
-        "end_price": 20500.0,
+        "end_price": 20450.0,
         "years": 4.5
       },
       "ex_months": [
@@ -110,21 +110,21 @@
         "2023": 148.0,
         "2024": 171.0,
         "2025": 181.0,
-        "2026": 174.0
+        "2026": 196.0
       },
       "div_count": {
         "2022": 5,
         "2023": 11,
         "2024": 12,
         "2025": 12,
-        "2026": 11
+        "2026": 12
       },
       "name": "SOL S&P500"
     },
     "446720.KS": {
-      "price": 13640.0,
+      "price": 13595.0,
       "prev_close": 13520.0,
-      "change_pct": 0.89,
+      "change_pct": 0.55,
       "growth_5y": null,
       "freq": 12,
       "pay_months": [
@@ -141,17 +141,17 @@
         11,
         12
       ],
-      "dps_forward": 312.0,
-      "dps_ttm": 397.0,
-      "last_ex": "2026-11-27",
-      "last_amount": 26.0,
+      "dps_forward": 504.0,
+      "dps_ttm": 402.0,
+      "last_ex": "2026-12-29",
+      "last_amount": 42.0,
       "next_ex": null,
       "next_pay": null,
-      "price_cagr": 0.07897896039768937,
+      "price_cagr": 0.07811455049955685,
       "price_basis": {
         "start": "2022-11-15",
         "start_price": 9970.0,
-        "end_price": 13640.0,
+        "end_price": 13595.0,
         "years": 4.1
       },
       "ex_months": [
@@ -173,14 +173,14 @@
         "2023": 314.0,
         "2024": 404.0,
         "2025": 402.0,
-        "2026": 360.0
+        "2026": 402.0
       },
       "div_count": {
         "2022": 1,
         "2023": 11,
         "2024": 12,
         "2025": 12,
-        "2026": 11
+        "2026": 12
       },
       "name": "SOL US Dividend Equity"
     },
