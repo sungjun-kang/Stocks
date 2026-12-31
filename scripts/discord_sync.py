@@ -119,6 +119,19 @@ def parse_block(block, msg_date):
             return None
         return {"type": "ktrade", "date": msg_date, "code": code, "name": grab(r"종\s*목\s*명\s*:\s*(.+)", block) or code,
                 "side": side, "qty": qty, "price": price, "order": grab(r"주문번호\s*:\s*(\d+)", block) or ""}
+    # NH 환전내역 안내 (달러 배당을 원화로 바꾸는 등)
+    if "환전구분" in block:
+        side = grab(r"환전구분\s*:\s*(\S+)", block) or ""
+        cur = grab(r"통화명\s*:\s*([A-Z]{3})", block) or "USD"
+        fx_amt = num(grab(r"외화금액\s*:\s*[A-Z]{0,3}\s*([\d,.]+)", block))
+        krw = num(grab(r"원화금액\s*:\s*([\d,]+)", block))
+        rate = num(grab(r"환율\s*:\s*([\d,.]+)", block))
+        md = re.search(r"환전일자\s*:\s*(\d{1,2})월\s*(\d{1,2})일", block)
+        if not (fx_amt and krw):
+            return None
+        date = infer_year(int(md[1]), int(md[2]), msg_date) if md else msg_date
+        return {"type": "fx", "date": date, "side": side, "currency": cur, "fx_amount": fx_amt, "krw": krw,
+                "rate": rate, "pref": grab(r"우대율\s*:\s*(\d+%)", block) or ""}
     if "매매구분" in block:
         ticker = grab(r"\(([A-Z0-9.\-]+)\s+[A-Z]{2}\)", block)
         side = grab(r"매매구분\s*:\s*(매수|매도)", block)
@@ -141,7 +154,7 @@ def parse_message(text, msg_date):
     broker = "samsung" if "삼성증권" in text else "nh"
     items, bad = [], 0
     for b in split_blocks(text):
-        if not re.search(r"권리유형|매매구분|주문체결|주식체결안내|분배금", b):
+        if not re.search(r"권리유형|매매구분|주문체결|주식체결안내|분배금|환전구분", b):
             continue
         it = parse_block(b, ref)
         if it:
@@ -375,6 +388,24 @@ def apply_kdiv(it, acc, divs):
             + (" — 월 합계 기록을 상세 기록으로 교체" if replaced else "")]
 
 
+EXCHANGES = DATA / "exchanges.csv"
+FX_FIELDS = ["date", "side", "currency", "fx_amount", "rate", "krw", "memo"]
+
+
+def apply_fx(it):
+    rows = read_csv(EXCHANGES, FX_FIELDS)
+    d = it["date"].isoformat()
+    if any(r["date"] == d and abs(num(r["fx_amount"]) - it["fx_amount"]) < 0.005 and num(r["krw"]) == it["krw"] for r in rows):
+        return [f"↩️ 환전 {d} {it['currency']} {it['fx_amount']:,.2f} 은 이미 기록돼 있어 건너뜀"]
+    rows.append({"date": d, "side": it["side"], "currency": it["currency"], "fx_amount": f"{it['fx_amount']:.2f}",
+                 "rate": f"{it['rate']:.2f}" if it["rate"] else "", "krw": str(int(it["krw"])),
+                 "memo": f"NH 환전 · 우대 {it['pref']}" if it["pref"] else "NH 환전"})
+    rows.sort(key=lambda r: r["date"])
+    write_csv(EXCHANGES, FX_FIELDS, rows)
+    arrow = f"{it['currency']} {it['fx_amount']:,.2f} → ₩{int(it['krw']):,}" if "매도" in it["side"] else f"₩{int(it['krw']):,} → {it['currency']} {it['fx_amount']:,.2f}"
+    return [f"💱 환전 {d} · {it['side']} **{arrow}** (환율 {it['rate']:,.2f}{', 우대 ' + it['pref'] if it['pref'] else ''})"]
+
+
 def move_trade(order, target, acc, trades):
     """봇 답글에 '연금'/'ISA' 라고 답장하면 그 주문을 다른 계좌로 옮김."""
     tag = f"주문 {order}"
@@ -410,6 +441,9 @@ def apply(items, h, divs, trades, acc=None):
             continue
         if it["type"] == "kdiv":
             out += apply_kdiv(it, acc or Accounts(), divs)
+            continue
+        if it["type"] == "fx":
+            out += apply_fx(it)
             continue
         d = it["date"].isoformat()
         t = it["ticker"]
@@ -579,7 +613,7 @@ def fin_alert(divs, state):
 FWD_PREFIX = "📩 카톡 자동 전달"
 
 HELP = ("❓ 읽을 수 있는 알림을 찾지 못했어요. NH투자증권 **해외증권 권리발생 안내**(배당), "
-        "**해외주식 체결집계 내역 안내** 또는 **매수/매도 주문체결 알림**(국내 ETF) 카톡을 그대로 붙여넣어 주세요.\n"
+        "**해외주식 체결집계 내역 안내** 또는 **매수/매도 주문체결 알림**(국내 ETF), **환전내역 안내** 카톡을 그대로 붙여넣어 주세요.\n"
         "늦게 붙여넣는 배당 알림은 첫 줄에 `2026-11-10` 처럼 실제 지급일을 적어주세요.")
 
 
