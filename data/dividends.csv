@@ -34,3 +34,4 @@ date,ticker,amount,currency,reinvest_ticker,shares_bought,price_usd,memo,account
 2026-12-11,MSFT,2.50,USD,MSFT,,,세전 2.94 세액 0.44,
 2026-12-15,SCHD,10.94,USD,SCHD,,,세전 12.87 세액 1.93,
 2026-12-15,GOOGL,0.56,USD,GOOGL,,,세전 0.66 세액 0.10,
+2026-12-31,AVGO,140.76,USD,SCHD,,,세전 165.60 세액 24.84,
