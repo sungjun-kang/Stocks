@@ -124,3 +124,5 @@ body.locked > :not(#gate){display:none !important}
 .year-tabs{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}
 .year-tabs button{font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--muted);cursor:pointer}
 .year-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+tr.hl td{background:rgba(37,99,235,.06)}

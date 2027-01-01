@@ -664,6 +664,7 @@ function renderAssets() {
   const usV = byCat("us"), accV = byCat("acc"), depV = byCat("dep");
   const cashYield = total ? cash / total : 0;
   const divGrowth = divCash ? sum((p) => p.cash * p.g, divs) / divCash : 0;
+  const divYield = total ? divCash / total : 0;   // 배당금만 (예금 이자·주가 상승 제외)
   const priceUp = sum((p) => p.v * (p.pg || 0));            // 1년 주가 상승 기대액 (최근 5년 주가 CAGR, 상한 10%)
   const expTotal = total ? (cash + priceUp) / total : 0;     // 세후 배당·이자 + 주가 상승
   // 실제 수익률(매수 이후): 평가손익 + 지금까지 받은 배당 ÷ 매입원금
@@ -698,6 +699,10 @@ function renderAssets() {
       ${checks.map(([b, l]) => vs(val, b, l)).join("")}
       <div class="infl-desc">${desc}</div></div>`;
   };
+  // 연도별 목표 총자산 표(연간 결산 아래)에 쓰는 값
+  S.goalK = { total, target, cpi, expTotal, divYield,
+    yearlyAdd: 12 * ((S.acc?.accounts || []).reduce((s_, a) => s_ + accMonthly(a), 0)
+      + (S.deps || []).filter((d) => d.type === "적금").reduce((s_, d) => s_ + (+d.monthly_krw || 0), 0)) };
   const cashRate = depV ? sum((p) => p.cash, parts.filter((p) => p.cat === "dep")) / depV : 0;
   $("infl-cards").innerHTML =
     card("총 자산 기대 수익률 (배당 + 주가)", expTotal, [[target, "기준금리+2%p"], [cpi, "물가상승률"]],
@@ -708,6 +713,10 @@ function renderAssets() {
       <div class="vs ${gain >= 0 ? "ok" : "danger"}">평가손익 ${sign(gain)}${krw(gain)}</div>
       <div class="vs ok">받은 배당 +${krw(received)}</div>
       <div class="infl-desc">매입원금 ${krw(costSum)} 기준. 기간이 쌓인 누적값이라 연 수익률(기준금리+2%p)과 바로 비교하진 않아요. 미국주식 원금은 현재 환율로 환산해요.</div></div>`
+    + card("배당금만으로 (이자·주가 제외)", divYield, [[target, "기준금리+2%p"], [cpi, "물가상승률"]],
+      `1년 세후 배당 <b>${krw(divCash)}</b> ÷ 총 자산이에요. 배당만으로 기준금리+2%p(${krw(total * target)})를 채우려면
+       1년에 <b>${krw(Math.max(0, total * target - divCash))}</b>(월 ${krw(Math.max(0, total * target - divCash) / 12)})가 더 필요하고,
+       물가만 따라가려면 ${divCash >= total * cpi ? "이미 충분해요" : `${krw(total * cpi - divCash)} 더 필요해요`}.`)
     + card("총 자산 현금흐름 수익률", cashYield, [[cpi, "물가상승률"]],
       `1년에 들어오는 세후 배당·이자 <b>${krw(cash)}</b> ÷ 총 자산이에요. 물가보다 높으면 원금을 안 쓰고도 물가만큼 쓸 수 있어요.`)
     + card("배당 성장률", divGrowth, [[cpi, "물가상승률"]],
@@ -1020,8 +1029,44 @@ function renderSettle() {
   el.innerHTML = `<tr><th>연도</th><th>연초 총자산</th><th>연말 총자산</th><th>새로 넣은 돈</th><th>배당·이자</th><th>주가·환율</th><th>순수익</th><th>수익률</th><th>기준금리+2%p</th><th>물가</th></tr>`
     + (out.join("") || `<tr><td colspan="10" class="muted">출발점 ${first.month} 총자산 <b>${krw(+first.total_krw)}</b> 기록됨 —
       ${+first.month.slice(0, 4) + 1}년 1월부터 진행 중인 결산이 보이고, ${+first.month.slice(0, 4) + 1}년 12월 31일에 첫 확정 결산이 나와요.</td></tr>`);
+  renderGoalPath(rows, byM);
   const hist = rows.slice(-13).map((r) => `${r.month} ${krw(+r.total_krw)}`).join(" · ");
   $("settle-note").innerHTML = `월말 기록: ${hist}<br>매 시세 업데이트 때 이번 달 값을 덮어써서, 그 달 마지막 값이 월말 값이 돼요(12월 값 = 결산).
     순수익 = 주가·환율 변동 + 받은 배당 + 예금 이자(경과분 추정) + 매도 차익. 새로 넣은 돈은 총자산 변화에서 순수익을 뺀 추정값이고,
     수익률은 새로 넣은 돈이 연중 절반 기간만 굴렀다고 보고 계산해요. 기준값은 그해 12월 data/assets.yml 기준.`;
+}
+
+
+// ── 연도별 목표 총자산: 연초 총자산이 기준금리+2%p 만큼 불어나야 '돈을 지킨 것' (+ 그해 새로 넣는 돈) ──
+function renderGoalPath(rows, byM) {
+  const el = $("goal-path"), K = S.goalK; if (!el || !K) return;
+  const decs = rows.filter((r) => r.month.endsWith("-12"));
+  if (!decs.length) { el.innerHTML = ""; return; }
+  const out = [];
+  // 지난 해: 실제 결산과 비교
+  for (const e of decs) {
+    const y = +e.month.slice(0, 4), a = byM[`${y - 1}-12`]; if (!a) continue;
+    const st = settleBetween(a, e), t = +e.target || K.target;
+    const goal = st.start * (1 + t) + st.added * (1 + t / 2);
+    out.push(`<tr><td><b>${y}년</b> <span class="muted">결산</span></td><td>${krw(goal)}</td><td class="muted">-</td>
+      <td><b>${krw(st.end)}</b></td><td class="${st.end >= goal ? "ok" : "danger"}">${st.end >= goal ? "✅" : "❌"} ${st.end >= goal ? "+" : "−"}${krw(Math.abs(st.end - goal))}</td></tr>`);
+  }
+  // 앞으로: 마지막 12월 총자산에서 출발, 매년 새로 넣는 돈(ISA·연금 월 납입 + 적금)은 연중 절반 기간만 굴렀다고 봄
+  const last = decs[decs.length - 1], y0 = +last.month.slice(0, 4), C = K.yearlyAdd;
+  let goal = +last.total_krw, exp = +last.total_krw;
+  const now = rows[rows.length - 1];
+  for (let i = 1; i <= 30; i++) {
+    goal = goal * (1 + K.target) + C * (1 + K.target / 2);
+    exp = exp * (1 + K.expTotal) + C * (1 + K.expTotal / 2);
+    if (i > 10 && i % 5) continue;
+    const y = y0 + i, age = ageAt(y), cur = i === 1 && now.month.startsWith(String(y)) ? now : null;
+    out.push(`<tr${i === 1 ? ' class="hl"' : ""}><td><b>${y}년</b>${age != null ? ` <span class="muted">(${age}세)</span>` : ""}</td>
+      <td>${krw(goal)}</td><td>${krw(exp)}</td>
+      <td>${cur ? `${krw(+cur.total_krw)} <span class="muted">(${cur.date} 현재)</span>` : '<span class="muted">-</span>'}</td><td class="muted">-</td></tr>`);
+  }
+  el.innerHTML = `<tr><th>연도</th><th>연말 목표 총자산<br><span class="muted">기준금리+2%p ${(K.target * 100).toFixed(2)}%</span></th>
+    <th>연말 예상 총자산<br><span class="muted">기대 수익률 ${(K.expTotal * 100).toFixed(2)}%</span></th><th>실제</th><th>목표 대비</th></tr>` + out.join("");
+  $("goal-note").innerHTML = `목표 = 연초 총자산 × (1 + 기준금리+2%p) + 그해 새로 넣는 돈(연 ${krw(C)}: ISA 등 월 납입 + 적금, 연중 절반 기간 운용 가정).
+    이 선보다 연말 총자산이 크면 돈의 가치를 지킨 거예요. 예상은 지금 기대 수익률이 계속된다고 본 값이고, 배당금만(${(K.divYield * 100).toFixed(2)}%)으로는 목표 증가분의 일부만 채워요.
+    기준금리·적립액이 바뀌면 목표도 다시 계산돼요. 10년 뒤부터는 5년 간격.`;
 }
