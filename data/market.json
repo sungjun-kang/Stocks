@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-31T23:17+00:00",
+  "updated": "2027-01-01T01:40+00:00",
   "tickers": {
     "360750.KS": {
       "price": 24510.0,
       "prev_close": 24525.0,
       "change_pct": -0.06,
-      "growth_5y": 0.8928720334405797,
+      "growth_5y": 0.1812601880431084,
       "freq": 4,
       "pay_months": [
         1,
@@ -51,10 +51,10 @@
         "2026": 4
       },
       "growth_basis": {
-        "start_year": 2020,
-        "start": 10.0,
-        "end_year": 2025,
-        "end": 243.0
+        "start_year": 2021,
+        "start": 110.0,
+        "end_year": 2026,
+        "end": 253.0
       },
       "name": "TIGER S&P500"
     },
@@ -185,10 +185,10 @@
       "name": "SOL US Dividend Equity"
     },
     "AVGO": {
-      "price": 386.85,
-      "prev_close": 393.69,
-      "change_pct": -1.74,
-      "growth_5y": 0.12633302989831052,
+      "price": 393.69,
+      "prev_close": 397.98,
+      "change_pct": -1.08,
+      "growth_5y": 0.12373782275954248,
       "freq": 4,
       "pay_months": [
         3,
@@ -202,11 +202,11 @@
       "last_amount": 0.72,
       "next_ex": "2026-12-21",
       "next_pay": "2026-12-31",
-      "price_cagr": 0.423760562819711,
+      "price_cagr": 0.4290488647937958,
       "price_basis": {
         "start": "2022-01-03",
         "start_price": 66.332,
-        "end_price": 386.85,
+        "end_price": 393.69,
         "years": 5.0
       },
       "ex_months": [
@@ -216,7 +216,6 @@
         12
       ],
       "div_annual": {
-        "2018": 1.14,
         "2019": 1.12,
         "2020": 1.335,
         "2021": 1.49,
@@ -227,7 +226,6 @@
         "2026": 2.67
       },
       "div_count": {
-        "2018": 4,
         "2019": 4,
         "2020": 4,
         "2021": 4,
@@ -238,17 +236,17 @@
         "2026": 4
       },
       "growth_basis": {
-        "start_year": 2020,
-        "start": 1.335,
-        "end_year": 2025,
-        "end": 2.42
+        "start_year": 2021,
+        "start": 1.49,
+        "end_year": 2026,
+        "end": 2.67
       },
       "name": "Broadcom Inc."
     },
     "GOOGL": {
-      "price": 281.25,
-      "prev_close": 282.05,
-      "change_pct": -0.28,
+      "price": 282.05,
+      "prev_close": 285.55,
+      "change_pct": -1.23,
       "growth_5y": null,
       "freq": 4,
       "pay_months": [
@@ -263,11 +261,11 @@
       "last_amount": 0.22,
       "next_ex": "2026-12-07",
       "next_pay": "2026-12-14",
-      "price_cagr": 0.14196448047237453,
+      "price_cagr": 0.14269815103270433,
       "price_basis": {
         "start": "2022-01-03",
         "start_price": 144.9915,
-        "end_price": 281.25,
+        "end_price": 282.05,
         "years": 5.0
       },
       "ex_months": [
@@ -289,10 +287,10 @@
       "name": "Alphabet Inc."
     },
     "MO": {
-      "price": 76.61,
-      "prev_close": 77.26,
-      "change_pct": -0.84,
-      "growth_5y": 0.04117296495987799,
+      "price": 77.26,
+      "prev_close": 77.78,
+      "change_pct": -0.67,
+      "growth_5y": 0.04277212489289872,
       "freq": 4,
       "pay_months": [
         1,
@@ -306,11 +304,11 @@
       "last_amount": 1.11,
       "next_ex": "2026-12-28",
       "next_pay": "2027-01-11",
-      "price_cagr": 0.09833706694819244,
+      "price_cagr": 0.10025552976976804,
       "price_basis": {
         "start": "2022-01-03",
         "start_price": 47.97,
-        "end_price": 76.61,
+        "end_price": 77.26,
         "years": 5.0
       },
       "ex_months": [
@@ -320,7 +318,6 @@
         12
       ],
       "div_annual": {
-        "2018": 3.0,
         "2019": 3.28,
         "2020": 3.4,
         "2021": 3.52,
@@ -331,7 +328,6 @@
         "2026": 4.34
       },
       "div_count": {
-        "2018": 4,
         "2019": 4,
         "2020": 4,
         "2021": 4,
@@ -342,18 +338,18 @@
         "2026": 4
       },
       "growth_basis": {
-        "start_year": 2020,
-        "start": 3.4,
-        "end_year": 2025,
-        "end": 4.16
+        "start_year": 2021,
+        "start": 3.52,
+        "end_year": 2026,
+        "end": 4.34
       },
       "name": "Altria Group, Inc."
     },
     "MSFT": {
-      "price": 457.31,
-      "prev_close": 462.17,
-      "change_pct": -1.05,
-      "growth_5y": 0.10221553083716572,
+      "price": 462.17,
+      "prev_close": 461.84,
+      "change_pct": 0.07,
+      "growth_5y": 0.10034586238746757,
       "freq": 4,
       "pay_months": [
         3,
@@ -367,11 +363,11 @@
       "last_amount": 0.98,
       "next_ex": "2027-02-18",
       "next_pay": "2027-03-11",
-      "price_cagr": 0.06450163233620576,
+      "price_cagr": 0.06679651040155044,
       "price_basis": {
         "start": "2022-01-03",
         "start_price": 334.75,
-        "end_price": 457.31,
+        "end_price": 462.17,
         "years": 5.0
       },
       "ex_months": [
@@ -381,7 +377,6 @@
         11
       ],
       "div_annual": {
-        "2018": 1.72,
         "2019": 1.89,
         "2020": 2.09,
         "2021": 2.3,
@@ -392,7 +387,6 @@
         "2026": 3.71
       },
       "div_count": {
-        "2018": 4,
         "2019": 4,
         "2020": 4,
         "2021": 4,
@@ -403,18 +397,18 @@
         "2026": 4
       },
       "growth_basis": {
-        "start_year": 2020,
-        "start": 2.09,
-        "end_year": 2025,
-        "end": 3.4
+        "start_year": 2021,
+        "start": 2.3,
+        "end_year": 2026,
+        "end": 3.71
       },
       "name": "Microsoft Corporation"
     },
     "SCHD": {
-      "price": 34.52,
-      "prev_close": 34.71,
-      "change_pct": -0.55,
-      "growth_5y": 0.09133283157383043,
+      "price": 34.71,
+      "prev_close": 34.97,
+      "change_pct": -0.74,
+      "growth_5y": 0.07103244936669162,
       "freq": 4,
       "pay_months": [
         3,
@@ -428,11 +422,11 @@
       "last_amount": 0.28,
       "next_ex": null,
       "next_pay": null,
-      "price_cagr": 0.05095422224156976,
+      "price_cagr": 0.05213997018810246,
       "price_basis": {
         "start": "2022-01-03",
         "start_price": 26.9367,
-        "end_price": 34.52,
+        "end_price": 34.71,
         "years": 5.0
       },
       "ex_months": [
@@ -442,7 +436,6 @@
         12
       ],
       "div_annual": {
-        "2018": 0.48,
         "2019": 0.575,
         "2020": 0.6763,
         "2021": 0.75,
@@ -453,7 +446,6 @@
         "2026": 1.057
       },
       "div_count": {
-        "2018": 4,
         "2019": 4,
         "2020": 4,
         "2021": 4,
@@ -464,18 +456,18 @@
         "2026": 4
       },
       "growth_basis": {
-        "start_year": 2020,
-        "start": 0.6763,
-        "end_year": 2025,
-        "end": 1.047
+        "start_year": 2021,
+        "start": 0.75,
+        "end_year": 2026,
+        "end": 1.057
       },
       "name": "Schwab US Dividend Equity ETF"
     },
     "VZ": {
-      "price": 51.16,
-      "prev_close": 51.23,
-      "change_pct": -0.14,
-      "growth_5y": 0.01952198974825703,
+      "price": 51.23,
+      "prev_close": 51.45,
+      "change_pct": -0.43,
+      "growth_5y": 0.021990711105811744,
       "freq": 4,
       "pay_months": [
         2,
@@ -489,11 +481,11 @@
       "last_amount": 0.708,
       "next_ex": "2027-01-08",
       "next_pay": "2027-02-01",
-      "price_cagr": -0.0049389061603865025,
+      "price_cagr": -0.004668826336283405,
       "price_basis": {
         "start": "2022-01-03",
         "start_price": 52.44,
-        "end_price": 51.16,
+        "end_price": 51.23,
         "years": 5.0
       },
       "ex_months": [
@@ -503,7 +495,6 @@
         10
       ],
       "div_annual": {
-        "2018": 2.373,
         "2019": 2.424,
         "2020": 2.473,
         "2021": 2.524,
@@ -514,7 +505,6 @@
         "2026": 2.814
       },
       "div_count": {
-        "2018": 4,
         "2019": 4,
         "2020": 4,
         "2021": 4,
@@ -525,10 +515,10 @@
         "2026": 4
       },
       "growth_basis": {
-        "start_year": 2020,
-        "start": 2.473,
-        "end_year": 2025,
-        "end": 2.724
+        "start_year": 2021,
+        "start": 2.524,
+        "end_year": 2026,
+        "end": 2.814
       },
       "name": "Verizon Communications Inc."
     }
