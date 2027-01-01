@@ -188,7 +188,7 @@ function renderAccounts() {
   const html = S.acc.accounts.map((a) => {
     const held = a.holdings.some((h) => +h.shares > 0);
     let tv = 0, tc = 0, tcv = 0, td = 0;
-    const rows = a.holdings.map((h) => {
+    const rows = a.holdings.filter((h) => +h.shares > 0).map((h) => {
       const d = mk(h.ticker), q = +h.shares || 0, v = q * accPrice(h), dv = q * dpsOf(h.ticker);
       const c = h.avg_cost ? q * h.avg_cost : null, pl = c != null ? v - c : null;
       tv += v; td += dv; if (c != null) { tc += c; tcv += v; }
@@ -680,7 +680,7 @@ function renderAssets() {
   $("k-value").textContent = krw(stockV);
 
   // 자산 구성
-  $("asset-mix").innerHTML = [[usAccountName(), usV], ["국내 ETF 계좌", accV], ["현금 (예금·적금·비상금)", depV]].map(([n, v], i) =>
+  $("asset-mix").innerHTML = [[usAccountName(), usV], ["국내 계좌 (ETF·금현물)", accV], ["현금 (예금·적금·비상금)", depV]].map(([n, v], i) =>
     `<div><span class="dot" style="background:${COLORS[i]}"></span>${n} <b>${krw(v)}</b> <span class="muted">${total ? ((v / total) * 100).toFixed(1) : 0}%</span></div>`).join("")
     + `<div>총 자산 <b>${krw(total)}</b></div>`;
 
@@ -714,7 +714,7 @@ function renderAssets() {
     <span class="${cashRate >= cpi ? "ok" : "danger"}">${sign(cashRate - cpi)}${((cashRate - cpi) * 100).toFixed(2)}%p</span>
     (현금 비중이 커질수록 총 자산 수익률이 낮아져요)` : "";
   $("infl-note").textContent = `기준값: 기준금리 ${(bm.base_rate * 100).toFixed(2)}%, 소비자물가 ${(cpi * 100).toFixed(1)}% (${ymd(bm.updated) || "-"} 기준, data/assets.yml). `
-    + "총 자산 = 주식(미국주식 + 국내 ETF 계좌) + 현금(예금·적금·비상금). 기대 수익률은 세후 배당·이자 + 주가 상승(종목별 최근 5년 주가 연평균, 보수적으로 −5%~10% 범위로 제한), 현금은 이자만. 배당 성장률은 '종목별 연 배당성장률' 설정의 배당금 가중 평균."
+    + "총 자산 = 주식(미국주식 + 국내 ETF·금현물 계좌) + 현금(예금·적금·비상금). 기대 수익률은 세후 배당·이자 + 주가 상승(종목별 최근 5년 주가 연평균, 보수적으로 −5%~10% 범위로 제한), 현금은 이자만. 배당 성장률은 '종목별 연 배당성장률' 설정의 배당금 가중 평균."
     + (depV ? "" : " 예금이 0원이라 주식만 기준으로 계산됐어요.");
 }
 

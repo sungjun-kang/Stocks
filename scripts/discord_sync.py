@@ -319,7 +319,11 @@ class Accounts:
             v = f"{new_avg:.2f}".rstrip("0").rstrip(".")
             line = re.sub(r"(avg_cost:\s*)[\d.]+", lambda x: x[1] + v, line, count=1) if om else \
                 re.sub(r"(shares:\s*[\d.]+)", lambda x: x[1] + f", avg_cost: {v}", line, count=1)
-        lines[i] = line
+        wm = re.search(r"weight:\s*([\d.]+)", line)
+        if after == 0 and not (wm and float(wm[1]) > 0):
+            lines.pop(i)          # 다 팔았고 적립 계획(weight)도 없으면 종목 줄 삭제
+        else:
+            lines[i] = line
         self.text = "\n".join(lines)
         self._reload()
         return before, after, old_avg, new_avg
@@ -340,7 +344,9 @@ def apply_ktrade(it, acc, trades):
     if not hits and not code:
         return [f"⚠️ [{broker}] '{it['name']}' 은 국내 ETF 계좌 표에 없는 종목이라 반영하지 않았어요 (알림에 종목코드가 없어 자동 추가 불가). 종목코드를 알려주시면 추가할게요."]
     if not hits:
-        aid, ticker = acc.default_id(broker), f"{code}.KS"
+        gold_id = (acc.data.get("routing") or {}).get("gold")
+        aid = gold_id if (code.startswith("M04") and gold_id in acc.ids()) else acc.default_id(broker)
+        ticker = f"{code}.KS"
         if not aid or not acc.add_holding(aid, ticker, it["name"]):
             return [f"⚠️ {it['name']}({code}) 을 넣을 계좌가 없어요 (data/accounts.yml 확인)."]
         note = f"\n🆕 처음 보는 종목이라 **{acc.name(aid)}**에 새로 추가했어요 (시세는 다음 업데이트부터)."

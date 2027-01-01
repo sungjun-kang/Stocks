@@ -10,7 +10,11 @@ other_financial_income_krw: 0   # 예금 이자 등 일반계좌의 연간 이�
 # 처음 보는 종목이나 여러 계좌에 있는 종목은 이 계좌로 자동 반영 (틀리면 봇 답글에 '연금'/'ISA' 답장)
 routing:
   default_domestic: isa          # NH 국내 ETF 체결 알림의 기본 계좌
+  gold: gold                     # 금현물(종목코드 M04…)은 이 계좌로
   # 알림을 보낸 증권사로 계좌를 먼저 나눔: [NH투자증권] → broker: nh 계좌, 삼성증권 → broker: samsung 계좌
+
+# 금현물 1g 가격 보정 기준: 이날 KRX 실제 종가 (국제 금값 환산가와의 차이 = 국내 프리미엄)
+gold_quote: { ref_date: 2026-12-31, ref_price: 153790 }
 
 accounts:
   - id: isa
@@ -19,9 +23,17 @@ accounts:
     monthly_krw: 850000
     withdraw_tax: 0.099           # 꺼내 쓸 때 세율 가정: 비과세 한도(서민형 400만 원) 초과분 9.9% 분리과세를 보수적으로 전액에 적용
     holdings:
-      - { ticker: 446720.KS, name: SOL 미국배당다우존스, shares: 0, avg_cost: 12985, weight: 0, growth: 0.06 }
       - { ticker: 360750.KS, name: TIGER 미국S&P500, shares: 2, avg_cost: 23470, weight: 1.0, growth: 0.05 }
-      - { ticker: M04020.KS, name: 금 99.99K, shares: 1, avg_cost: 155220, weight: 0, growth: 0.05 }
+
+  - id: gold
+    name: 금현물계좌
+    broker: nh
+    monthly_krw: 0
+    withdraw_tax: 0               # KRX 금현물 매매차익 비과세, 배당 없음
+    holdings:
+      # 시세: 국제 금값(GC=F) × 환율 ÷ 31.1035(g) 를 KRX 실제 가격(gold_quote 기준값)에 맞춰 보정한 1g 가격
+      - { ticker: M04020.KS, name: 금 99.99_1kg, shares: 1, avg_cost: 155220, weight: 0, growth: 0 }
+      - { ticker: M04032.KS, name: 미니금 99.99_100g, shares: 12, avg_cost: 178635, weight: 0, growth: 0 }
 
   - id: samsung
     name: 삼성증권(쌀먹용)
@@ -45,4 +57,3 @@ accounts:
     holdings:
       # weight: 납입액(배당 이체 포함) 중 이 ETF에 넣는 비율, growth: 연 배당·주가 성장률 가정
       - { ticker: 446720.KS, name: SOL 미국배당다우존스, shares: 0, weight: 1.0, growth: 0.06 }
-      - { ticker: 433330.KS, name: SOL 미국S&P500, shares: 0, weight: 0, growth: 0.07 }

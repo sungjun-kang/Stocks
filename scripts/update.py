@@ -172,9 +172,43 @@ def notify(msg):
         print("discord:", r.status_code)
 
 
+GOLD_Q = ((yaml.safe_load(_acc.read_text(encoding="utf-8")) or {}).get("gold_quote") or {}) if _acc.exists() else {}
+
+
+def gold_gram():
+    """KRX 금현물 1g 가격 추정: 국제 금값(GC=F, 달러/온스) × 원달러 ÷ 31.1035, 기준일 실제가로 국내 프리미엄 보정."""
+    gc = yf.Ticker("GC=F").history(period="3mo")["Close"].dropna()
+    fx_ = yf.Ticker("KRW=X").history(period="3mo")["Close"].dropna()
+    both = (gc.tz_localize(None).rename("gc").to_frame().join(fx_.tz_localize(None).rename("fx"), how="inner"))
+    both.index = both.index.normalize()
+    both = both[~both.index.duplicated(keep="last")]
+    g = both["gc"] * both["fx"] / 31.1035
+    adj = 1.0
+    ref_d, ref_p = GOLD_Q.get("ref_date"), GOLD_Q.get("ref_price")
+    if ref_d and ref_p:
+        upto = g[g.index <= str(ref_d)]
+        if len(upto):
+            adj = float(ref_p) / float(upto.iloc[-1])
+    price, prev_close = float(g.iloc[-1]) * adj, float(g.iloc[-2]) * adj
+    return {"price": round(price, 1), "prev_close": round(prev_close, 1),
+            "change_pct": round((price / prev_close - 1) * 100, 2), "name": "KRX 금현물(1g, 국제 금값 환산)",
+            "dps_forward": 0, "last_amount": 0, "freq": 0, "pay_months": [], "next_ex": None, "next_pay": None,
+            "gold_adj": round(adj, 4)}
+
+
 def main():
     market = {}
+    gold = None
     for s in tickers:
+        if s.startswith("M04"):           # KRX 금현물은 야후에 없음 → 국제 금값으로 환산
+            try:
+                gold = gold or gold_gram()
+                market[s] = dict(gold)
+            except Exception as e:
+                print(f"[{s}] 금 시세 실패: {e} — 이전 값 유지")
+                if s in prev_t:
+                    market[s] = prev_t[s]
+            continue
         try:
             market[s] = fetch(s)
         except Exception as e:
