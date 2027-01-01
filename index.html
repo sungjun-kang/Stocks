@@ -48,28 +48,37 @@
   <div class="kpi"><label>월 평균 배당 (세후)</label><b id="k-monthly">-</b><small id="k-yield"></small></div>
 </section>
 
-<section class="grid2">
-  <div>
-    <h2>🎯 목표 달성 진행률</h2>
-    <p id="goal-current"></p>
-    <div id="goals"></div>
-    <p id="goal-note" class="muted"></p>
-  </div>
-  <div>
-    <h2>🧾 금융소득종합과세 (연 2,000만 원)</h2>
-    <div id="fin"></div>
-    <p class="muted">일반계좌의 이자·배당(세전) 합계가 연 2,000만 원을 넘으면 초과분이 다른 소득과 합산 과세되고, 은퇴 후 건강보험료에도 반영됩니다.
-      연금저축·ISA 안의 분배금은 포함되지 않고, 삼성증권 같은 일반계좌의 국내 ETF 분배금은 포함됩니다. 예금 이자(data/assets.yml)는 자동으로 합산됩니다. 달러 배당은 지급일 환율로 환산하며, 예금 이자 등은 data/accounts.yml 의 other_financial_income_krw 에 적어주세요.</p>
-  </div>
-</section>
-
 <section id="assets-section">
-  <h2>💰 자산 현황 · 물가 방어 <span class="muted">총 자산이 물가와 기준금리+2%p를 따라잡는지</span></h2>
+  <h2>💰 자산 현황 · 물가 방어 <span id="assets-sub" class="muted">총 자산이 물가와 기준금리+2%p를 따라잡는지</span></h2>
   <div id="asset-mix" class="asset-mix"></div>
   <div id="infl-cards" class="infl-cards"></div>
   <p id="infl-sub"></p>
   <p id="infl-note" class="muted"></p>
-  <h3>예금 · 적금 · 현금</h3>
+</section>
+
+<section id="settle-section">
+  <h2>📒 연간 결산 <span class="muted">12월 31일 기준 · 새로 넣은 돈은 빼고 순수하게 불어난 비율</span></h2>
+  <div class="scroll"><table id="settle"></table></div>
+  <p id="settle-note" class="muted"></p>
+  <h3>🎯 연도별 목표 총자산 <span class="muted">연말에 이만큼은 있어야 돈의 가치를 지킨 것</span></h3>
+  <div class="scroll"><table id="goal-path"></table></div>
+  <p id="goal-path-note" class="muted"></p>
+</section>
+
+<section id="acc-section">
+  <h2>📂 계좌별 보유 종목</h2>
+  <div class="acct">
+    <h3 id="acct-us-title"></h3>
+    <div class="scroll"><table id="holdings"></table></div>
+    <p class="muted">* 지급월은 holdings.yml 의 pay_months(증권사 실제 입금월) 기준입니다.</p>
+  </div>
+  <div id="acc-tables"></div>
+  <p id="acc-note" class="muted"></p>
+  <p class="muted">국내 ETF 계좌 수량은 카톡 알림으로 자동 반영되고, 직접 고칠 땐 data/accounts.yml 을 수정합니다.</p>
+</section>
+
+<section id="dep-section">
+  <h2>🏦 예금 · 적금 · 현금</h2>
   <div class="scroll"><table id="dep-table" class="edit"></table></div>
   <div class="dep-bar">
     <button id="dep-add" type="button">＋ 예금/현금</button>
@@ -85,42 +94,28 @@
     실질 금리 = 세후 금리 − 물가상승률 (빨간색이면 물가를 못 따라가는 중).</p>
 </section>
 
-<section id="settle-section">
-  <h2>📒 연간 결산 <span class="muted">12월 31일 기준 · 새로 넣은 돈은 빼고 순수하게 불어난 비율</span></h2>
-  <div class="scroll"><table id="settle"></table></div>
-  <p id="settle-note" class="muted"></p>
-  <h3>🎯 연도별 목표 총자산 <span class="muted">연말에 이만큼은 있어야 돈의 가치를 지킨 것</span></h3>
-  <div class="scroll"><table id="goal-path"></table></div>
-  <p id="goal-note" class="muted"></p>
-</section>
-
-<section id="acc-section">
-  <h2>📂 계좌별 보유 종목</h2>
-  <div class="acct">
-    <h3 id="acct-us-title"></h3>
-    <div class="scroll"><table id="holdings"></table></div>
-    <p class="muted">* 지급월은 holdings.yml 의 pay_months(증권사 실제 입금월) 기준입니다.</p>
-  </div>
-  <div id="acc-tables"></div>
-  <p id="acc-note" class="muted"></p>
-  <p class="muted">국내 ETF 계좌 수량은 카톡 알림으로 자동 반영되고, 직접 고칠 땐 data/accounts.yml 을 수정합니다.</p>
-</section>
-
 <section class="grid2">
   <div>
-    <h2>월별 예상 배당 (세후, 원)</h2>
+    <h2>📅 월별 예상 배당 (세후, 원)</h2>
     <div class="chart"><canvas id="c-months"></canvas></div>
   </div>
   <div>
-    <h2>실제 수령 배당 (원) <span id="actual-years" class="year-tabs"></span></h2>
+    <h2>✅ 실제 수령 배당 (원) <span id="actual-years" class="year-tabs"></span></h2>
     <p id="actual-sum" class="muted"></p>
     <p id="actual-empty" class="muted" hidden>아직 기록이 없습니다. data/dividends.csv 에 입금 내역을 추가하세요.</p>
     <div class="chart"><canvas id="c-actual"></canvas></div>
   </div>
 </section>
 
+<section id="goal-section">
+    <h2>🎯 목표 달성 진행률</h2>
+    <p id="goal-current"></p>
+    <div id="goals"></div>
+    <p id="goal-note" class="muted"></p>
+</section>
+
 <section>
-  <h2>배당 예측 <span class="muted">미국주식 + 국내 ETF 계좌, 40년</span></h2>
+  <h2>📈 배당 예측 <span class="muted">미국주식 + 국내 ETF 계좌, 40년</span></h2>
   <label class="chk cons-toggle"><input id="in-cons" type="checkbox" checked> <b>보수적 계산</b> — 배당은 종목별 과거 배당성장률(최근 5년 평균)만큼만 매년 오르고, 받은 배당은 재투자하지 않은 것으로 계산</label>
   <div class="controls">
     <label>환율 <input id="in-fx" type="number" step="10"></label>
@@ -139,7 +134,7 @@
   <div id="acc-controls" class="controls"></div>
   <p class="muted">종목별 연 배당성장률 (기본값: 최근 5년 CAGR, 상한 10%)</p>
   <div id="growth" class="growth"></div>
-  <details class="basis" open>
+  <details class="basis">
     <summary><b>📐 배당성장률 산정 근거</b> <span class="muted">— 칸을 직접 고치면 '적용값'이 바뀝니다</span></summary>
     <div class="scroll"><table id="growth-basis"></table></div>
     <p class="muted">5년 CAGR = (최근 완료 연도 연 주당배당 ÷ 5년 전 연 주당배당)^(1/5) − 1. 주당배당은 Yahoo Finance 지급 내역의 연도별 합계(분할 반영)이며,
@@ -151,9 +146,16 @@
   <div class="chart chart-tall"><canvas id="c-proj"></canvas></div>
 </section>
 
+<section id="fin-section">
+    <h2>🧾 금융소득종합과세 (연 2,000만 원)</h2>
+    <div id="fin"></div>
+    <p class="muted">일반계좌의 이자·배당(세전) 합계가 연 2,000만 원을 넘으면 초과분이 다른 소득과 합산 과세되고, 은퇴 후 건강보험료에도 반영됩니다.
+      연금저축·ISA 안의 분배금은 포함되지 않고, 삼성증권 같은 일반계좌의 국내 ETF 분배금은 포함됩니다. 예금 이자(data/assets.yml)는 자동으로 합산됩니다. 달러 배당은 지급일 환율로 환산하며, 예금 이자 등은 data/accounts.yml 의 other_financial_income_krw 에 적어주세요.</p>
+</section>
+
 <section>
   <details id="records-box">
-  <summary><h2>배당 기록 <span id="records-sum" class="muted"></span></h2></summary>
+  <summary><h2>🗂️ 배당 기록 <span id="records-sum" class="muted"></span></h2></summary>
   <p class="muted">기록 추가는 <a id="edit-link" href="#">data/dividends.csv</a> 편집 (형식: 날짜,종목,금액,통화(KRW/USD),재매수종목,매수수량,매수가USD,메모 · 달러 수령분은 수령일 환율로 원화 환산)</p>
   <div class="scroll"><table id="records"></table></div>
   </details>
