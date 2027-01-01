@@ -39,7 +39,10 @@ async function init() {
   try { S.market = JSON.parse(await load("data/market.json")); } catch { S.market = null; }
   try { S.fxRates = JSON.parse(await load("data/fx.json")); S.fxKeys = Object.keys(S.fxRates).sort(); } catch { S.fxRates = {}; S.fxKeys = []; }
 
-  $("in-fx").value = S.cfg.fx_krw ?? 1350;
+  // 환율: data/fx.json 의 최신 환율(시세 업데이트 때 함께 받음). 없을 때만 holdings.yml 의 고정값
+  const lastFx = S.fxKeys.length ? S.fxRates[S.fxKeys[S.fxKeys.length - 1]] : null;
+  $("in-fx").value = lastFx ? Math.round(lastFx * 100) / 100 : (S.cfg.fx_krw ?? 1350);
+  S.fxDate = lastFx ? S.fxKeys[S.fxKeys.length - 1] : null;
   $("in-tax").value = Math.round((S.cfg.tax_rate ?? 0.15) * 100);
   const m = location.hostname.match(/^([^.]+)\.github\.io$/);
   const repo = location.pathname.split("/").filter(Boolean)[0];
@@ -115,12 +118,12 @@ function renderSummary() {
     const plCell = pl == null ? `<td>-</td><td>-</td>` :
       `<td class="${plCls}">${pl > 0 ? "+" : pl < 0 ? "-" : ""}${usd(Math.abs(pl))}</td><td class="${plCls}">${pl > 0 ? "+" : ""}${((pl / c) * 100).toFixed(2)}%</td>`;
     return `<tr><td><b>${h.ticker}</b> <span class="muted">${d.name || ""}</span></td><td>${h.shares}</td>
-      <td>${h.avg_cost ? usd(+h.avg_cost) : "-"}</td><td>${usd(d.price || 0)}</td><td class="${(d.change_pct || 0) > 0 ? "up" : (d.change_pct || 0) < 0 ? "down" : ""}">${d.change_pct == null ? "-" : (d.change_pct > 0 ? "+" : "") + d.change_pct.toFixed(2) + "%"}</td><td>${krw(v * fx())}</td>${plCell}<td>${h.avg_cost && d.dps_forward ? pct(d.dps_forward / h.avg_cost) : "-"}</td><td>${usd(d.dps_forward || 0)}</td>
+      <td>${h.avg_cost ? usd(+h.avg_cost) : "-"}</td><td>${usd(d.price || 0)}</td><td>${krw(v * fx())}</td>${plCell}<td>${h.avg_cost && d.dps_forward ? pct(d.dps_forward / h.avg_cost) : "-"}</td><td>${usd(d.dps_forward || 0)}</td>
       <td>${d.price ? pct((d.dps_forward || 0) / d.price) : "-"}</td><td>${krw(a * fx())}</td>
       <td>${payMonths(h.ticker).join("·")}월</td><td>${pct(d.growth_5y)}</td><td>${divTo() ? `→ ${esc(divTo().name)}` : h.reinvest || h.ticker}</td>
       <td>${nextPayText(h.ticker, d)}</td></tr>`;
   });
-  $("holdings").innerHTML = `<tr><th>종목</th><th>수량</th><th>평단</th><th>주가</th><th>일간</th><th>평가액</th><th>평가손익</th><th>수익률</th><th title="평단 기준 배당률">YOC</th><th>주당 연배당</th><th>배당률</th>
+  $("holdings").innerHTML = `<tr><th>종목</th><th>수량</th><th>평단</th><th>주가</th><th>평가액</th><th>평가손익</th><th>수익률</th><th title="평단 기준 배당률">YOC</th><th>주당 연배당</th><th>배당률</th>
     <th>연배당(세후)</th><th>지급월*</th><th>5년 배당성장</th><th>재투자</th><th>다음 지급/배당락</th></tr>` + rows.join("");
   S.usValueKrw = value * fx();
   const usPl = costValue - cost;
@@ -195,7 +198,6 @@ function renderAccounts() {
       const w = h.weight ?? 1 / a.holdings.length;
       return `<tr><td><b>${esc(h.name || d.name || h.ticker)}</b> <span class="muted">${esc(h.ticker.replace(".KS", ""))}</span></td>
         <td>${q.toLocaleString()}</td><td>${h.avg_cost ? krw(+h.avg_cost) : "-"}</td><td>${d.price ? krw(d.price) : `<span class="muted" title="시세를 받아올 수 없는 종목이라 평단으로 계산해요">시세 없음</span>`}</td>
-        <td class="${cls(d.change_pct || 0)}">${d.change_pct == null ? "-" : (d.change_pct > 0 ? "+" : "") + d.change_pct.toFixed(2) + "%"}</td>
         <td>${krw(v)}</td>
         <td class="${cls(pl || 0)}">${pl == null ? "-" : signed(pl, krw)}</td>
         <td class="${cls(pl || 0)}">${pl == null || !c ? "-" : signed((pl / c) * 100, (x) => x.toFixed(2) + "%")}</td>
@@ -212,7 +214,7 @@ function renderAccounts() {
       return `<div class="acct"><h3>${title}</h3><p class="muted">아직 보유 종목이 없어요 — 계획: ${buys} ${plan} (예측에는 반영)</p></div>`;
     }
     return `<div class="acct"><h3>${title}</h3><div class="scroll"><table>
-      <tr><th>종목</th><th>수량</th><th>평단</th><th>현재가</th><th>일간</th><th>평가액</th><th>평가손익</th><th>수익률</th><th title="평단 기준 분배율">YOC</th><th>분배율</th><th>월 납입</th><th>연 분배 예상</th></tr>
+      <tr><th>종목</th><th>수량</th><th>평단</th><th>현재가</th><th>평가액</th><th>평가손익</th><th>수익률</th><th title="평단 기준 분배율">YOC</th><th>분배율</th><th>월 납입</th><th>연 분배 예상</th></tr>
       ${rows}</table></div></div>`;
   });
   $("acc-tables").innerHTML = html.join("");
@@ -713,7 +715,8 @@ function renderAssets() {
   $("infl-sub").innerHTML = depV ? `현금 ${krw(depV)}의 세후 수익률은 <b>${pct(cashRate)}</b> — 물가 대비
     <span class="${cashRate >= cpi ? "ok" : "danger"}">${sign(cashRate - cpi)}${((cashRate - cpi) * 100).toFixed(2)}%p</span>
     (현금 비중이 커질수록 총 자산 수익률이 낮아져요)` : "";
-  $("infl-note").textContent = `기준값: 기준금리 ${(bm.base_rate * 100).toFixed(2)}%, 소비자물가 ${(cpi * 100).toFixed(1)}% (${ymd(bm.updated) || "-"} 기준, data/assets.yml). `
+  $("infl-note").textContent = `평가 기준: 주가는 마지막 거래일 종가(시세 ${S.market?.updated ? new Date(S.market.updated).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "-"} 수집), 환율은 ${S.fxDate || "-"} ${fx().toLocaleString("ko-KR")}원, 시세 없는 금현물은 국제 금값 환산. `
+    + `기준값: 기준금리 ${(bm.base_rate * 100).toFixed(2)}%, 소비자물가 ${(cpi * 100).toFixed(1)}% (${ymd(bm.updated) || "-"} 기준, data/assets.yml). `
     + "총 자산 = 주식(미국주식 + 국내 ETF·금현물 계좌) + 현금(예금·적금·비상금). 기대 수익률은 세후 배당·이자 + 주가 상승(종목별 최근 5년 주가 연평균, 보수적으로 −5%~10% 범위로 제한), 현금은 이자만. 배당 성장률은 '종목별 연 배당성장률' 설정의 배당금 가중 평균."
     + (depV ? "" : " 예금이 0원이라 주식만 기준으로 계산됐어요.");
 }
