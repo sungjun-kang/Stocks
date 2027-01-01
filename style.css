@@ -126,3 +126,40 @@ body.locked > :not(#gate){display:none !important}
 .year-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 
 tr.hl td{background:rgba(37,99,235,.06)}
+
+/* ── 가독성 정리 ── */
+details.info{margin-top:10px;font-size:13px}
+details.info > summary{cursor:pointer;color:var(--muted);font-size:13px;list-style:none;padding:6px 0}
+details.info > summary::-webkit-details-marker{display:none}
+details.info > summary::after{content:" ▾"}
+details.info[open] > summary::after{content:" ▴"}
+details.settings > summary{font-weight:600;color:var(--fg);font-size:14px}
+.infl-desc{display:none}
+.infl-card.open .infl-desc{display:block}
+.infl-card{cursor:pointer}
+.infl-card::after{content:"자세히 ▾";display:block;font-size:11px;color:var(--muted);margin-top:4px}
+.infl-card.open::after{content:"접기 ▴"}
+.vs{font-size:13px}
+/* 넓은 표: 첫 칸(종목명) 고정 */
+.scroll table th:first-child,.scroll table td:first-child{position:sticky;left:0;background:var(--card);z-index:1}
+#dep-table th:first-child,#dep-table td:first-child{position:static}
+@media (max-width:600px){
+  .kpis{grid-template-columns:1fr 1fr;gap:8px}
+  .kpi{padding:10px}
+  .kpi-total{grid-column:1 / -1}
+  .kpi b{font-size:18px}
+  .kpi-total b{font-size:24px}
+  .kpi small{font-size:11px}
+  .kpi label .muted{display:none}
+  .infl-cards{grid-template-columns:1fr 1fr;gap:8px}
+  .infl-card{padding:10px}
+  .infl-card.open{grid-column:1 / -1}
+  .infl-val{font-size:20px}
+  .vs{font-size:12px}
+  section h2 .muted{display:block;font-size:12px;margin-top:2px}
+}
+
+.cons-toggle{gap:8px;align-items:flex-start}
+.cons-toggle b{white-space:nowrap}
+.vs .muted{font-size:11px}
+@media (max-width:600px){ .kpi-monthly{display:none} }

@@ -132,7 +132,7 @@ function renderSummary() {
   const tpl = costValue - cost;
   $("k-value-usd").innerHTML = usd(value) + (cost ? ` · 손익 <span class="${tpl >= 0 ? "up" : "down"}">${tpl >= 0 ? "+" : "-"}${usd(Math.abs(tpl))} (${tpl >= 0 ? "+" : ""}${((tpl / cost) * 100).toFixed(2)}%)</span>` : "");
   $("k-annual").textContent = krw(annual * fx());
-  $("k-annual-usd").textContent = usd(annual);
+  $("k-annual-usd").textContent = `${usd(annual)} · 월 평균 ${krw((annual * fx()) / 12)}`;
   $("k-monthly").textContent = krw((annual * fx()) / 12);
   $("k-yield").textContent = "포트폴리오 배당률(세후) " + pct(value ? annual / value : 0);
 }
@@ -690,11 +690,11 @@ function renderAssets() {
   const sign = (x) => (x >= 0 ? "+" : "");
   const vs = (val, bench, label) => {
     const ok = val >= bench;
-    return `<div class="vs ${ok ? "ok" : "danger"}">${ok ? "✅" : "❌"} ${label} ${(bench * 100).toFixed(2)}% ${ok ? "이상" : "미만"} <span class="muted">(${sign(val - bench)}${((val - bench) * 100).toFixed(2)}%p)</span></div>`;
+    return `<div class="vs ${ok ? "ok" : "danger"}">${ok ? "✅" : "❌"} ${label} ${(bench * 100).toFixed(2)}% <span class="muted">(${sign(val - bench)}${((val - bench) * 100).toFixed(2)}%p)</span></div>`;
   };
   const card = (title, val, checks, desc) => {
     const pass = checks.every(([b]) => val >= b);
-    return `<div class="infl-card ${pass ? "pass" : "fail"}"><div class="muted">${title}</div>
+    return `<div class="infl-card ${pass ? "pass" : "fail"}" onclick="this.classList.toggle('open')"><div class="muted">${title}</div>
       <div class="infl-val">${(val * 100).toFixed(2)}%</div>
       ${checks.map(([b, l]) => vs(val, b, l)).join("")}
       <div class="infl-desc">${desc}</div></div>`;
@@ -704,19 +704,19 @@ function renderAssets() {
     yearlyAdd: 12 * ((S.acc?.accounts || []).reduce((s_, a) => s_ + accMonthly(a), 0)
       + (S.deps || []).filter((d) => d.type === "적금").reduce((s_, d) => s_ + (+d.monthly_krw || 0), 0)) };
   const cashRate = depV ? sum((p) => p.cash, parts.filter((p) => p.cat === "dep")) / depV : 0;
-  const tl = `기준금리 ${(bm.base_rate * 100).toFixed(2)}% + 2%p`;
+  const tl = "목표";
   $("assets-sub").textContent = `총 자산이 물가(${(cpi * 100).toFixed(1)}%)와 기준금리(${(bm.base_rate * 100).toFixed(2)}%)+2%p = ${(target * 100).toFixed(2)}%를 따라잡는지`;
   $("infl-cards").innerHTML =
-    card("① 배당금만", divYield, [[target, tl], [cpi, "물가상승률"]],
+    card("① 배당금만", divYield, [[target, tl], [cpi, "물가"]],
       `1년 세후 배당 <b>${krw(divCash)}</b> ÷ 총 자산이에요. 배당만으로 목표(${krw(total * target)})를 채우려면
        1년에 <b>${krw(Math.max(0, total * target - divCash))}</b>(월 ${krw(Math.max(0, total * target - divCash) / 12)})가 더 필요하고,
        물가만 따라가려면 ${divCash >= total * cpi ? "이미 충분해요" : `${krw(total * cpi - divCash)} 더 필요해요`}.`)
-    + card("② 배당 + 예금 이자", cashYield, [[target, tl], [cpi, "물가상승률"]],
+    + card("② 배당 + 예금 이자", cashYield, [[target, tl], [cpi, "물가"]],
       `1년에 들어오는 세후 배당·이자 <b>${krw(cash)}</b> ÷ 총 자산이에요. 물가보다 높으면 원금을 안 쓰고도 물가만큼 쓸 수 있어요.`)
-    + card("③ 배당 + 이자 + 주가 상승 (총 자산 기대 수익률)", expTotal, [[target, tl], [cpi, "물가상승률"]],
+    + card("③ 총 기대수익 (+주가)", expTotal, [[target, tl], [cpi, "물가"]],
       `세후 배당·이자 ${krw(cash)} + 주가 상승 ${krw(priceUp)} = 1년에 약 <b>${krw(total * expTotal)}</b> 늘어날 것으로 예상돼요.
        목표(${tl})를 지키려면 <b>${krw(total * target)}</b>, 물가만 따라가려면 ${krw(total * cpi)}가 필요해요.`)
-    + card("배당 성장률", divGrowth, [[cpi, "물가상승률"]],
+    + card("배당 성장률", divGrowth, [[cpi, "물가"]],
       "배당금이 매년 늘어나는 속도예요. 물가보다 빠르면 배당의 <b>구매력이 커져요</b>.");
   $("infl-sub").innerHTML = depV ? `현금 ${krw(depV)}의 세후 수익률은 <b>${pct(cashRate)}</b> — 물가 대비
     <span class="${cashRate >= cpi ? "ok" : "danger"}">${sign(cashRate - cpi)}${((cashRate - cpi) * 100).toFixed(2)}%p</span>
