@@ -708,11 +708,7 @@ function renderAssets() {
     card("총 자산 기대 수익률 (배당 + 주가)", expTotal, [[target, "기준금리+2%p"], [cpi, "물가상승률"]],
       `세후 배당·이자 ${krw(cash)} + 주가 상승 ${krw(priceUp)} = 1년에 약 <b>${krw(total * expTotal)}</b> 늘어날 것으로 예상돼요.
        기준금리+2%p를 지키려면 <b>${krw(total * target)}</b>, 물가만 따라가려면 ${krw(total * cpi)}가 필요해요.`)
-    + `<div class="infl-card ${actualRet >= 0 ? "pass" : "fail"}"><div class="muted">주식 실제 수익률 (매수 이후 누적)</div>
-      <div class="infl-val">${sign(actualRet)}${(actualRet * 100).toFixed(2)}%</div>
-      <div class="vs ${gain >= 0 ? "ok" : "danger"}">평가손익 ${sign(gain)}${krw(gain)}</div>
-      <div class="vs ok">받은 배당 +${krw(received)}</div>
-      <div class="infl-desc">매입원금 ${krw(costSum)} 기준. 기간이 쌓인 누적값이라 연 수익률(기준금리+2%p)과 바로 비교하진 않아요. 미국주식 원금은 현재 환율로 환산해요.</div></div>`
+
     + card("배당금만으로 (이자·주가 제외)", divYield, [[target, "기준금리+2%p"], [cpi, "물가상승률"]],
       `1년 세후 배당 <b>${krw(divCash)}</b> ÷ 총 자산이에요. 배당만으로 기준금리+2%p(${krw(total * target)})를 채우려면
        1년에 <b>${krw(Math.max(0, total * target - divCash))}</b>(월 ${krw(Math.max(0, total * target - divCash) / 12)})가 더 필요하고,
@@ -813,9 +809,7 @@ function renderRecords() {
   const totalKrw = rec.reduce((s, r) => s + r.krw, 0);
   const krwOnly = rec.filter((r) => r.currency === "KRW").reduce((s, r) => s + r.amount, 0);
   const usdOnly = rec.filter((r) => r.currency === "USD").reduce((s, r) => s + r.amount, 0);
-  $("k-received").textContent = krw(totalKrw);
   if ($("records-sum")) $("records-sum").textContent = `${rec.length}건 · ${krw(totalKrw)} (펼치기 ▾)`;
-  $("k-received-n").textContent = `${rec.length}건` + (krwOnly ? ` · 원화 ${krw(krwOnly)}` : "") + (usdOnly ? ` · 달러 ${usd(usdOnly)}` : "");
   $("records").innerHTML = rec.length
     ? `<tr><th>날짜</th><th>계좌</th><th>종목</th><th>받은 금액</th><th>원화 환산</th><th>적용 환율</th><th>재매수</th><th>수량</th><th>매수가</th><th>메모</th></tr>` +
       rec.map((r) => `<tr><td>${esc(r.date)}</td><td class="muted">${esc(accById(r.account)?.name || usAccountName())}</td><td>${esc(r.ticker)}</td>
