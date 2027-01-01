@@ -77,7 +77,7 @@ def take(market):
     for a in acc.get("accounts", []):
         for h in a.get("holdings", []):
             q = float(h.get("shares") or 0)
-            acc_v += q * price(h["ticker"])
+            acc_v += q * (price(h["ticker"]) or float(h.get("avg_cost") or 0))   # 시세 없는 종목(금현물 등)은 평단
             acc_cost += q * float(h.get("avg_cost") or 0)
             avg.setdefault(h["ticker"], float(h.get("avg_cost") or 0))
 

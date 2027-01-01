@@ -118,7 +118,7 @@ function renderSummary() {
       <td>${h.avg_cost ? usd(+h.avg_cost) : "-"}</td><td>${usd(d.price || 0)}</td><td class="${(d.change_pct || 0) > 0 ? "up" : (d.change_pct || 0) < 0 ? "down" : ""}">${d.change_pct == null ? "-" : (d.change_pct > 0 ? "+" : "") + d.change_pct.toFixed(2) + "%"}</td><td>${krw(v * fx())}</td>${plCell}<td>${h.avg_cost && d.dps_forward ? pct(d.dps_forward / h.avg_cost) : "-"}</td><td>${usd(d.dps_forward || 0)}</td>
       <td>${d.price ? pct((d.dps_forward || 0) / d.price) : "-"}</td><td>${krw(a * fx())}</td>
       <td>${payMonths(h.ticker).join("·")}월</td><td>${pct(d.growth_5y)}</td><td>${divTo() ? `→ ${esc(divTo().name)}` : h.reinvest || h.ticker}</td>
-      <td>${d.next_pay || d.next_ex || "-"}</td></tr>`;
+      <td>${nextPayText(h.ticker, d)}</td></tr>`;
   });
   $("holdings").innerHTML = `<tr><th>종목</th><th>수량</th><th>평단</th><th>주가</th><th>일간</th><th>평가액</th><th>평가손익</th><th>수익률</th><th title="평단 기준 배당률">YOC</th><th>주당 연배당</th><th>배당률</th>
     <th>연배당(세후)</th><th>지급월*</th><th>5년 배당성장</th><th>재투자</th><th>다음 지급/배당락</th></tr>` + rows.join("");
@@ -158,7 +158,19 @@ const accTickers = () => (S.acc?.accounts || []).flatMap((a) => a.holdings.map((
 // 월배당 ETF는 최근 12개월 합계, 그 외는 최근 1회 × 연 지급횟수
 const dpsOf = (t) => { const d = mk(t); return d.freq === 12 && d.dps_ttm ? d.dps_ttm : (d.dps_forward || 0); };
 const accMonthly = (a) => { const el = document.querySelector(`[data-acc="${a.id}"]`); return el ? (+el.value || 0) : (a.monthly_krw || 0); };
+// 계좌 종목 현재가: 시세가 없는 종목(예: KRX 금현물)은 평단을 그대로 써서 손익 0으로 둠
+const accPrice = (h) => mk(h.ticker).price || +h.avg_cost || 0;
+const noQuote = (h) => !mk(h.ticker).price;
 const nowYear = new Date().getFullYear();
+// 다음 배당일: 야후 예정일이 이미 지났으면 지급월로 다음 지급월을 추정해 "예상"으로 표시
+function nextPayText(t, d) {
+  const today = new Date().toISOString().slice(0, 10), known = d.next_pay || d.next_ex;
+  if (known && known >= today) return known;
+  const months = payMonths(t).map(Number).sort((a, b) => a - b);
+  if (!months.length) return known || "-";
+  const m = new Date().getMonth() + 1, nxt = months.find((x) => x > m);
+  return `<span class="muted" title="지급월 기준 추정">${nxt ? nowYear : nowYear + 1}-${String(nxt ?? months[0]).padStart(2, "0")} 예상</span>`;
+}
 const ageAt = (year) => (S.acc?.birth_year ? year - S.acc.birth_year : null);
 const yearLabel = (y) => { const a = ageAt(nowYear + y); return `${nowYear + y}년${a != null ? ` (${a}세)` : ""}`; };
 const man = (v) => (Math.round(v / 10000)).toLocaleString("ko-KR") + "만";
@@ -177,12 +189,12 @@ function renderAccounts() {
     const held = a.holdings.some((h) => +h.shares > 0);
     let tv = 0, tc = 0, tcv = 0, td = 0;
     const rows = a.holdings.map((h) => {
-      const d = mk(h.ticker), q = +h.shares || 0, v = q * (d.price || 0), dv = q * dpsOf(h.ticker);
+      const d = mk(h.ticker), q = +h.shares || 0, v = q * accPrice(h), dv = q * dpsOf(h.ticker);
       const c = h.avg_cost ? q * h.avg_cost : null, pl = c != null ? v - c : null;
       tv += v; td += dv; if (c != null) { tc += c; tcv += v; }
       const w = h.weight ?? 1 / a.holdings.length;
       return `<tr><td><b>${esc(h.name || d.name || h.ticker)}</b> <span class="muted">${esc(h.ticker.replace(".KS", ""))}</span></td>
-        <td>${q.toLocaleString()}</td><td>${h.avg_cost ? krw(+h.avg_cost) : "-"}</td><td>${d.price ? krw(d.price) : "-"}</td>
+        <td>${q.toLocaleString()}</td><td>${h.avg_cost ? krw(+h.avg_cost) : "-"}</td><td>${d.price ? krw(d.price) : `<span class="muted" title="시세를 받아올 수 없는 종목이라 평단으로 계산해요">시세 없음</span>`}</td>
         <td class="${cls(d.change_pct || 0)}">${d.change_pct == null ? "-" : (d.change_pct > 0 ? "+" : "") + d.change_pct.toFixed(2) + "%"}</td>
         <td>${krw(v)}</td>
         <td class="${cls(pl || 0)}">${pl == null ? "-" : signed(pl, krw)}</td>
@@ -228,7 +240,7 @@ function simulate(years = 40) {
   const acc = (S.acc?.accounts || []).map((a) => ({
     a, monthly: accMonthly(a), paidThisYear: 0,
     pos: a.holdings.map((h) => ({ t: h.ticker, w: h.weight ?? 1 / a.holdings.length, shares: +h.shares || 0,
-      price: mk(h.ticker).price || 0, dps: dpsOf(h.ticker), months: mk(h.ticker).pay_months?.length ? mk(h.ticker).pay_months : [3, 6, 9, 12] })),
+      price: accPrice(h), dps: dpsOf(h.ticker), months: mk(h.ticker).pay_months?.length ? mk(h.ticker).pay_months : [3, 6, 9, 12] })),
   }));
   const buy = (ac, krwAmt) => { for (const p of ac.pos) if (p.price) p.shares += (krwAmt * p.w) / p.price; };
   const snap = (m) => {
@@ -299,7 +311,7 @@ function accTax(ac, annualKrw, age) {
 function renderGrowthBasis() {
   const el = $("growth-basis"); if (!el || !S.market) return;
   const accName = Object.fromEntries((S.acc?.accounts || []).flatMap((a) => a.holdings.map((h) => [h.ticker, h])));
-  const tickers = [...new Set([...allTickers(), ...accTickers()])];
+  const tickers = [...new Set([...allTickers(), ...accTickers()])].filter((t) => mk(t).price);   // 시세 없는 종목(금현물 등)은 제외
   const years = [...new Set(tickers.flatMap((t) => Object.keys(mk(t).div_annual || {})))].sort().slice(-8);
   const thisYear = String(nowYear);
   const p1 = (v) => (v == null ? "-" : `${v >= 0 ? "" : ""}${(v * 100).toFixed(1)}%`);
@@ -638,7 +650,7 @@ function renderAssets() {
     if (v) parts.push({ cat: 'us', v, cost: h.shares * (+h.avg_cost || 0) * F, cash: h.shares * (d.dps_forward || 0) * (1 - T) * F, g: S.growth[h.ticker] ?? 0, pg: priceG(h.ticker), div: true });
   }
   for (const a of S.acc?.accounts || []) for (const h of a.holdings) {
-    const v = (+h.shares || 0) * (mk(h.ticker).price || 0);
+    const v = (+h.shares || 0) * accPrice(h);
     if (v) parts.push({ cat: 'acc', v, cost: (+h.shares || 0) * (+h.avg_cost || 0), cash: (+h.shares || 0) * dpsOf(h.ticker), g: S.growth[h.ticker] ?? 0, pg: priceG(h.ticker), div: true });
   }
   const deps = S.deps || [];
@@ -806,12 +818,31 @@ function renderRecords() {
   $("actual-empty").hidden = !empty;
   $("c-actual").parentElement.hidden = empty;
   if (empty) return;
-  const labels = [...new Set(rec.map((r) => r.date.slice(0, 7)))].sort();
-  const data = labels.map((m) => Math.round(rec.filter((r) => r.date.startsWith(m)).reduce((s, r) => s + r.krw, 0)));
+  // 연도별 1~12월 막대 + 전년 같은 달(연한 색) 비교. 기본은 올해
+  const years = [...new Set(rec.map((r) => +r.date.slice(0, 4)))];
+  if (!years.includes(nowYear)) years.push(nowYear);
+  years.sort();
+  const y = S.actualYear && years.includes(S.actualYear) ? S.actualYear : nowYear;
+  const byMonth = (yy) => Array.from({ length: 12 }, (_, i) => {
+    const m = `${yy}-${String(i + 1).padStart(2, "0")}`;
+    return Math.round(rec.filter((r) => r.date.startsWith(m)).reduce((s_, r) => s_ + r.krw, 0));
+  });
+  const cur = byMonth(y), prev = byMonth(y - 1), hasPrev = prev.some((v) => v);
+  const sumC = cur.reduce((a, b) => a + b, 0), upto = y === nowYear ? new Date().getMonth() + 1 : 12;
+  const sumP = prev.reduce((a, b) => a + b, 0), sumPto = prev.slice(0, upto).reduce((a, b) => a + b, 0);
+  $("actual-years").innerHTML = years.map((yy) => `<button type="button" data-y="${yy}" class="${yy === y ? "on" : ""}">${yy}</button>`).join("");
+  $("actual-years").querySelectorAll("button").forEach((b) => b.onclick = () => { S.actualYear = +b.dataset.y; renderRecords(); });
+  const diff = sumPto ? ((sumC / sumPto - 1) * 100) : null;
+  $("actual-sum").innerHTML = `${y}년 합계 <b>${krw(sumC)}</b>` +
+    (hasPrev ? ` · ${y - 1}년 ${y === nowYear ? `같은 기간(${upto === 1 ? "1월" : `1~${upto}월`}) ${krw(sumPto)}` : krw(sumP)}` +
+      (diff != null && sumC ? ` (<span class="${diff >= 0 ? "up" : "down"}">${diff >= 0 ? "+" : ""}${diff.toFixed(1)}%</span>)` : "") : "") +
+    (y === nowYear && !sumC ? ` — 올해 첫 배당을 기다리는 중이에요` : "");
+  const datasets = [{ label: `${y}년`, data: cur, backgroundColor: COLORS[1] }];
+  if (hasPrev) datasets.unshift({ label: `${y - 1}년`, data: prev, backgroundColor: "rgba(22,163,74,0.22)" });
   chart("c-actual", { type: "bar",
-    data: { labels: labels.map((l) => l.slice(2).replace("-", ".")), datasets: [{ label: "수령 배당", data, backgroundColor: COLORS[1] }] },
-    options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => krw(c.raw) } } },
-      scales: { y: { ticks: { callback: (v) => (v / 10000).toLocaleString() + "만" } } } } });
+    data: { labels: Array.from({ length: 12 }, (_, i) => `${i + 1}월`), datasets },
+    options: { plugins: { legend: { display: hasPrev, labels: { boxWidth: 12 } }, tooltip: { callbacks: { label: (c) => `${c.dataset.label} ${krw(c.raw)}` } } },
+      scales: { y: { beginAtZero: true, ticks: { callback: (v) => (v / 10000).toLocaleString() + "만" } } } } });
 }
 
 // ── 시세 신선도 + 수동 업데이트 ─────────────────────────
@@ -970,9 +1001,13 @@ function renderSettle() {
   const years = [...new Set(rows.map((r) => +r.month.slice(0, 4)))];
   const out = [];
   for (const y of years) {
-    const a = byM[`${y - 1}-12`], b = byM[`${y}-12`] || (last.month.startsWith(String(y)) ? last : null);
+    const a = byM[`${y - 1}-12`];
+    let b = byM[`${y}-12`] || (last.month.startsWith(String(y)) ? last : null);
     if (!a || !b) continue;
     const s = settleBetween(a, b), done = b.month === `${y}-12`;
+    // 진행 중인 해는 지난 날짜만큼만 목표를 나눠서 비교 (예: 3월 말이면 연 목표의 약 1/4)
+    const frac = done ? 1 : Math.max(1, (new Date(b.date) - new Date(`${y - 1}-12-31`)) / 864e5) / 365;
+    b = { ...b, target: +b.target * frac, cpi: +b.cpi * frac };
     out.push(`<tr><td><b>${y}년</b>${done ? "" : ` <span class="muted">(${b.date}까지 진행 중)</span>`}</td>
       <td>${krw(s.start)}</td><td>${krw(s.end)}</td><td>${sgn(s.added)}</td>
       <td>${sgn(s.income)}</td><td>${sgn(s.price)}</td><td><b>${sgn(s.ret)}</b></td>

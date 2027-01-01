@@ -120,3 +120,7 @@ body.locked > :not(#gate){display:none !important}
 .gate-box input{width:100%;box-sizing:border-box;margin:14px 0 10px;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
 .gate-box button{width:100%;padding:12px;font-size:16px;border:none;border-radius:10px;background:var(--accent);color:#fff;cursor:pointer}
 .gate-box button:disabled{opacity:.6}
+
+.year-tabs{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}
+.year-tabs button{font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--muted);cursor:pointer}
+.year-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
