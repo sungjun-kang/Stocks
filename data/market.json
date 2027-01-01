@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-01T03:51+00:00",
+  "updated": "2027-01-01T13:17+00:00",
   "tickers": {
     "360750.KS": {
       "price": 24510.0,
@@ -225,8 +225,8 @@
     },
     "M04020.KS": {
       "price": 153790.0,
-      "prev_close": 151072.9,
-      "change_pct": 1.8,
+      "prev_close": 150745.3,
+      "change_pct": 2.02,
       "name": "KRX 금현물(1g, 국제 금값 환산)",
       "dps_forward": 0,
       "last_amount": 0,
@@ -234,12 +234,12 @@
       "pay_months": [],
       "next_ex": null,
       "next_pay": null,
-      "gold_adj": 0.9994
+      "gold_adj": 0.9973
     },
     "M04032.KS": {
       "price": 153790.0,
-      "prev_close": 151072.9,
-      "change_pct": 1.8,
+      "prev_close": 150745.3,
+      "change_pct": 2.02,
       "name": "KRX 금현물(1g, 국제 금값 환산)",
       "dps_forward": 0,
       "last_amount": 0,
@@ -247,7 +247,7 @@
       "pay_months": [],
       "next_ex": null,
       "next_pay": null,
-      "gold_adj": 0.9994
+      "gold_adj": 0.9973
     },
     "MO": {
       "price": 76.61,
